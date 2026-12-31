@@ -279,8 +279,8 @@ def main() -> None:
         rep = index_mgr.sync_corpus(corpus_dir, use_llm_vision=True)
         dt_idx = round((time.perf_counter() - t0_idx) * 1000.0, 1)
         print(
-            f"  Frozen Index Built in {dt_idx}ms | Docs={rep.total_docs} | Parents={rep.total_parents} | "
-            f"Children={rep.total_children} | WikiLinks={rep.total_wikilink_edges}",
+            f"  Frozen Index Built in {dt_idx}ms | Scanned={rep.scanned_files} | "
+            f"Chunks={rep.total_chunks_after} | Images(Filtered={rep.images_filtered}, OCR={rep.images_ocr}, VLM={rep.images_vlm})",
             flush=True,
         )
         vlm_model = cfg["models"].get("vlm_model", "qwen2.5vl:7b")
@@ -327,8 +327,8 @@ def main() -> None:
                 ctx_list = [c.parent_content for c in resp.candidates_trace]
 
                 gen_ms = 0.0
-                for tr in resp.stage_traces:
-                    if "生成" in tr.stage or "LLM" in tr.stage or "Generate" in tr.stage:
+                for tr in resp.pipeline_trace:
+                    if "生成" in tr.stage or "LLM" in tr.stage or "Generate" in tr.stage or "generation" in tr.stage.lower():
                         gen_ms += tr.elapsed_ms
 
                 rec = {
