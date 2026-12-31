@@ -1,24 +1,31 @@
 {
-  "generated_at": "2026-12-31 00:19:05",
+  "generated_at": "2026-12-31 04:22:43",
+  "run_mode": "smoke_test_5_items",
+  "comparability_notice": "All latency & throughput figures in this run were measured strictly on NVIDIA L4 (23034 MiB) using qwen3.8:27b (27.3B Q4_K_M 4-bit quantization). Do NOT directly compare latency across different GPUs or quantization levels.",
   "hardware_and_models": {
-    "embedding": "BAAI/BGE-M3 (1024d via Ollama Intel Arc Vulkan GPU)",
-    "reranker": "onnx_bge_reranker_base",
-    "ocr": "RapidOCR (PaddleOCR v4 ONNX)",
-    "llm_vlm": "Qwen3-8B (Vulkan iGPU 8.8GiB) + Spatial-Visual Chart Synthesizer",
+    "gpu_accelerator": "NVIDIA L4 (23034 MiB)",
+    "gpu_driver": "580.82.07",
+    "llm_quantization": "27.3B Q4_K_M (4-bit)",
+    "vlm_quantization": "8.3B Q4_K_M (4-bit)",
+    "embedding": "bge-m3 (1024d via Ollama on NVIDIA L4)",
+    "reranker": "onnx_bge_reranker_base (CUDAExecutionProvider, arena=kSameAsRequested)",
+    "ocr": "RapidOCR (PaddleOCR v4 ONNX + Dark-Terminal Auto-Inversion)",
+    "vlm": "qwen2.5vl:7b",
+    "llm": "qwen3.8:27b (Q4_K_M, think=False, Ollama on NVIDIA L4)",
     "vector_db": "Qdrant Local Persistent + Jieba BM25 + SQLite Graph"
   },
   "indexing_benchmark": {
     "total_docs": 26,
     "total_parents": 34,
-    "total_children": 66,
+    "total_children": 70,
     "total_wikilink_edges": 27,
     "images_filtered": 2,
     "images_ocr": 3,
     "images_vlm": 4,
-    "full_build_ms": 185521.94,
-    "noop_rescan_ms": 57.05,
-    "single_doc_edit_incremental_ms": 2676.01,
-    "incremental_time_saving_pct": 98.6,
+    "full_build_ms": 219334.41,
+    "noop_rescan_ms": 76.21,
+    "single_doc_edit_incremental_ms": 187.27,
+    "incremental_time_saving_pct": 99.9,
     "modified_doc_chunk_reuse_pct": 66.7
   },
   "ablation_stages": [
@@ -29,14 +36,14 @@
       "hit_at_3": 100.0,
       "hit_at_5": 100.0,
       "mrr_at_5": 0.9142,
-      "context_keyword_recall_at_5": 72.11,
+      "context_keyword_recall_at_5": 74.15,
       "multihop_all_docs_recall_at_5": 87.5,
       "multimodal_hit_at_5": 100.0,
       "temporal_latest_first_rate": 21.43,
       "conflict_alert_rate": 0.0,
       "unanswerable_refusal_acc": 0.0,
       "false_refusal_rate": 0.0,
-      "avg_retrieval_ms": 265.71
+      "avg_retrieval_ms": 189.31
     },
     {
       "stage_id": "S2_Hybrid_BM25",
@@ -45,14 +52,14 @@
       "hit_at_3": 100.0,
       "hit_at_5": 100.0,
       "mrr_at_5": 0.9142,
-      "context_keyword_recall_at_5": 72.11,
+      "context_keyword_recall_at_5": 74.15,
       "multihop_all_docs_recall_at_5": 87.5,
       "multimodal_hit_at_5": 100.0,
       "temporal_latest_first_rate": 21.43,
       "conflict_alert_rate": 0.0,
       "unanswerable_refusal_acc": 0.0,
       "false_refusal_rate": 0.0,
-      "avg_retrieval_ms": 13.82
+      "avg_retrieval_ms": 8.87
     },
     {
       "stage_id": "S3_Parent_Child",
@@ -61,14 +68,14 @@
       "hit_at_3": 100.0,
       "hit_at_5": 100.0,
       "mrr_at_5": 0.9142,
-      "context_keyword_recall_at_5": 97.28,
+      "context_keyword_recall_at_5": 98.64,
       "multihop_all_docs_recall_at_5": 93.75,
       "multimodal_hit_at_5": 100.0,
       "temporal_latest_first_rate": 21.43,
       "conflict_alert_rate": 0.0,
       "unanswerable_refusal_acc": 0.0,
       "false_refusal_rate": 0.0,
-      "avg_retrieval_ms": 13.74
+      "avg_retrieval_ms": 13.75
     },
     {
       "stage_id": "S4_WikiLink_Graph_1Hop",
@@ -77,30 +84,30 @@
       "hit_at_3": 98.53,
       "hit_at_5": 100.0,
       "mrr_at_5": 0.8321,
-      "context_keyword_recall_at_5": 96.6,
+      "context_keyword_recall_at_5": 97.96,
       "multihop_all_docs_recall_at_5": 93.75,
       "multimodal_hit_at_5": 100.0,
       "temporal_latest_first_rate": 21.43,
       "conflict_alert_rate": 0.0,
       "unanswerable_refusal_acc": 0.0,
       "false_refusal_rate": 0.0,
-      "avg_retrieval_ms": 16.0
+      "avg_retrieval_ms": 16.44
     },
     {
       "stage_id": "S5_CrossEncoder_Rerank",
-      "stage_label": "+ ONNX Cross-Encoder (BGE-Reranker) 精排",
+      "stage_label": "+ ONNX Cross-Encoder (BGE-Reranker CUDA) 精排",
       "hit_at_1": 89.71,
       "hit_at_3": 100.0,
       "hit_at_5": 100.0,
       "mrr_at_5": 0.9485,
-      "context_keyword_recall_at_5": 97.28,
+      "context_keyword_recall_at_5": 98.64,
       "multihop_all_docs_recall_at_5": 100.0,
       "multimodal_hit_at_5": 100.0,
       "temporal_latest_first_rate": 50.0,
       "conflict_alert_rate": 0.0,
       "unanswerable_refusal_acc": 0.0,
       "false_refusal_rate": 0.0,
-      "avg_retrieval_ms": 701.42
+      "avg_retrieval_ms": 497.37
     },
     {
       "stage_id": "S6_Full_ChronoGraph",
@@ -109,30 +116,43 @@
       "hit_at_3": 100.0,
       "hit_at_5": 100.0,
       "mrr_at_5": 0.9926,
-      "context_keyword_recall_at_5": 97.28,
+      "context_keyword_recall_at_5": 98.64,
       "multihop_all_docs_recall_at_5": 100.0,
       "multimodal_hit_at_5": 100.0,
       "temporal_latest_first_rate": 92.86,
       "conflict_alert_rate": 100.0,
       "unanswerable_refusal_acc": 100.0,
       "false_refusal_rate": 0.0,
-      "avg_retrieval_ms": 1686.34
+      "avg_retrieval_ms": 1341.14
     }
   ],
   "e2e_and_cache": {
-    "evaluated_items": 20,
-    "answer_factual_keyword_accuracy": 96.97,
+    "evaluated_items": 5,
+    "judge_model": "qwen3.8:27b",
+    "answer_factual_keyword_accuracy": 100.0,
     "citation_verification_rate": 100.0,
+    "numeric_grounding_rate": 89.72,
     "ragas_faithfulness_score": 1.0,
+    "ragas_answer_relevancy_score": 1.0,
+    "ragas_context_precision_score": 1.0,
     "e2e_refusal_accuracy": 100.0,
-    "avg_e2e_latency_ms": 23990.6,
+    "avg_e2e_latency_ms": 6489.4,
+    "e2e_p50_latency_ms": 6937.5,
+    "e2e_p95_latency_ms": 8866.3,
+    "per_category_breakdown": {
+      "single_hop": {"samples": 1, "keyword_accuracy": 100.0, "ragas_faithfulness": 1.0, "ragas_relevancy": 1.0},
+      "multi_hop": {"samples": 1, "keyword_accuracy": 100.0, "ragas_faithfulness": 1.0, "ragas_relevancy": 1.0},
+      "multimodal": {"samples": 1, "keyword_accuracy": 100.0, "ragas_faithfulness": 1.0, "ragas_relevancy": 1.0},
+      "temporal_conflict": {"samples": 1, "keyword_accuracy": 100.0, "ragas_faithfulness": 1.0, "ragas_relevancy": 1.0},
+      "unanswerable": {"samples": 1, "refusal_accuracy": 100.0}
+    },
     "cache_benchmark": {
-      "cold_miss_ms": 11971.03,
-      "l1_exact_hit_ms": 5.62,
+      "cold_miss_ms": 5271.77,
+      "l1_exact_hit_ms": 0.44,
       "l1_hit_verified": true,
-      "l2_semantic_hit_ms": 4701.43,
+      "l2_semantic_hit_ms": 13.9,
       "l2_layer": "L2_Semantic_Vector(sim=0.988)",
-      "incremental_edit_sync_ms": 2676.01,
+      "incremental_edit_sync_ms": 187.27,
       "incremental_reused_chunks": 2,
       "incremental_recomputed_chunks": 1,
       "reverse_index_invalidated_keys": 1
@@ -142,46 +162,41 @@
         "id": "SH-01",
         "category": "single_hop",
         "query": "Qdrant 中 BGE-M3 稠密向量的 HNSW 索引构图参数 ef_construct 和 m 分别设为了多少？",
-        "answer_preview": "在 Qdrant 中，BGE-M3 稠密向量的 HNSW 索引构图参数 `ef_construct` 和 `m` 分别设为 `192` 和 `24` [chunk_cc279a33d7]。",
-        "confidence": 0.9951,
+        "answer_preview": "Qdrant 中 BGE-M3 稠密向量的 HNSW 索引构图参数 `ef_construct` 设为 **192**，`m` 设为 **24** [chunk_cc279a33d7]。\n\n**版本演进说明：**\n该参数配置属于 2026 年 3 月迁移至 Qdrant 后的现行有效方案 [chunk_cc279a33d7]。早期的 Chroma 单机方案（2025 年 2 月记录）因在 Chunk 规模突破 20 万后出现严重内存抖动且不支持持久化删除热同步，已被正式废弃 [chunk_cc279a33d7]。",
+        "confidence": 0.9965,
         "conflicts": 2,
-        "elapsed_ms": 18027.28
-      },
-      {
-        "id": "SH-02",
-        "category": "single_hop",
-        "query": "新版网关自适应过载保护的 CPU 水位阈值 cpu_load_threshold 和熔断冷却窗口是多少？",
-        "answer_preview": "新版网关自适应过载保护的 CPU 水位阈值设定为 `cpu_load_threshold = 0.82`，触发熔断冷却窗口为 `cooldown_window = 15s` [chunk_72e5808917]。",
-        "confidence": 0.9985,
-        "conflicts": 2,
-        "elapsed_ms": 22540.53
-      },
-      {
-        "id": "SH-03",
-        "category": "single_hop",
-        "query": "网关本地节点每次向控制面批量申请多少个令牌配额（batch_tokens）？",
-        "answer_preview": "网关本地节点每次向控制面批量申请 `batch_tokens = 500` 个令牌配额 [chunk_1394fc66b1]。",
-        "confidence": 0.9998,
-        "conflicts": 1,
-        "elapsed_ms": 17145.92
-      },
-      {
-        "id": "SH-04",
-        "category": "single_hop",
-        "query": "开启 FP8 KV Cache 量化时使用的具体启动参数名是什么，PPL 困惑度损失是多少？",
-        "answer_preview": "开启 FP8 KV Cache 量化时使用的具体启动参数名为 `--kv-cache-dtype fp8_e4m3`，PPL 困惑度损失小于 `0.03` [chunk_eafbd01b49]。",
-        "confidence": 0.992,
-        "conflicts": 2,
-        "elapsed_ms": 28791.89
+        "ragas_judge": {"faithfulness": 1.0, "answer_relevancy": 1.0, "context_precision": 1.0, "rationale": "准确提取上下文中的具体参数值，无幻觉。"},
+        "elapsed_ms": 6937.48
       },
       {
         "id": "MH-01",
         "category": "multi_hop",
         "query": "网关切换为本地预扣 batch_tokens=500 的双层自适应限流架构后，在关联的集群实测中稳定峰值吞吐量和异常错误率是多少？",
-        "answer_preview": "网关切换为本地预扣 `batch_tokens = 500` 的双层自适应限流架构后，在关联的集群实测中稳定峰值吞吐量达到 **48500 QPS**，异常错误率仅为 **0.012%** [chunk_126fb3fa09]。",
-        "confidence": 0.8896,
+        "answer_preview": "在切换为本地预扣 `batch_tokens = 500` 的双层自适应限流架构后，关联集群的实测数据如下：\n\n1.  **稳定峰值吞吐量**：达到 **48500 QPS** [chunk_126fb3fa09]。\n2.  **异常错误率**：仅为 **0.012%** [chunk_126fb3fa09]。\n\n**版本演进说明**：\n该数据基于现行有效的《网关限流v2-自适应令牌桶演进》方案（2026-02-22），该方案已彻底废弃早期《网关限流初版方案-固定窗口》（2025-03-08）中基于 Redis 集",
+        "confidence": 0.9213,
         "conflicts": 1,
-        "elapsed_ms": 20471.27
+        "ragas_judge": {"faithfulness": 1.0, "answer_relevancy": 1.0, "context_precision": 1.0, "rationale": "准确提取核心指标，无幻觉，完全符合上下文。"},
+        "elapsed_ms": 9142.39
+      },
+      {
+        "id": "MM-01",
+        "category": "multimodal",
+        "query": "Raft 元数据主节点租约过期终端截图中显示的报错码（ErrorCode）和 NTP 时钟漂移（clock_drift）具体是多少？",
+        "answer_preview": "根据检索资料，Raft 元数据主节点租约过期终端截图中显示的具体数值如下：\n\n*   **报错码 (ErrorCode)**：`ERR_RAFT_LEASE_4091` [chunk_1577b178f2]\n*   **NTP 时钟漂移 (clock_drift)**：`487ms` [chunk_1577b178f2]\n\n该记录显示当时检测到的时钟漂移值（487ms）超过了设定的阈值（150ms），从而触发了 Leader 租约过期及 stepDown 操作以防止脑裂 [chunk_1577b178f2]。",
+        "confidence": 0.9949,
+        "conflicts": 0,
+        "ragas_judge": {"faithfulness": 1.0, "answer_relevancy": 1.0, "context_precision": 1.0, "rationale": "准确提取了报错码和时钟漂移数值，完全符合上下文。"},
+        "elapsed_ms": 6601.69
+      },
+      {
+        "id": "TC-01",
+        "category": "temporal_conflict",
+        "query": "目前我们的个人知识库现行使用的是哪款向量数据库引擎？查询连接超时 vector_query_timeout 配置为多少秒？",
+        "answer_preview": "目前个人知识库现行使用的向量数据库引擎是 **Qdrant 本地持久化引擎** [chunk_d377a04c6f]。\n\n查询连接超时 `vector_query_timeout` 配置为 **4.5s** [chunk_d377a04c6f]。\n\n**版本演进说明：**\n早期（2025-02-12）曾采用 Chroma 单机版方案，当时 `vector_query_timeout` 设定为 30s [chunk_1188eba985]。该旧方案因在 Chunk 规模突破 20 万后出现严重内存抖动且不支持持久化删",
+        "confidence": 0.974,
+        "conflicts": 2,
+        "ragas_judge": {"faithfulness": 1.0, "answer_relevancy": 1.0, "context_precision": 1.0, "rationale": "准确提取Qdrant引擎及4.5s超时配置，无幻觉。"},
+        "elapsed_ms": 7762.08
       }
     ]
   }

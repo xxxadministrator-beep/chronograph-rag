@@ -144,7 +144,7 @@ class ImageTriageRouter:
                             "images": [img_b64],
                         }],
                     },
-                    timeout=90.0,
+                    timeout=150.0,
                 )
                 if resp.status_code == 200:
                     vlm_out = resp.json()["message"]["content"].strip()
