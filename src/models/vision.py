@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import base64
 from pathlib import Path
+import re
+import tempfile
 import time
 from typing import Any, Dict, List, Optional, Tuple
 import httpx
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 from src.models.schema import ImageAsset
 
@@ -189,6 +191,14 @@ class ImageTriageRouter:
         raw_joined = "；".join(b["text"] for b in spatial_boxes)
         return f"图表语义摘要（{caption or image_path.stem}）：{raw_joined}"
 
+    @staticmethod
+    def _sanitize_tech_ocr_text(text: str) -> str:
+        """Fixes common OCR digit/letter confusions (0/o, 1/i) inside technical error codes and metric units."""
+        text = re.sub(r"(?<=[0-9_\-])[oO](?=[0-9])", "0", text)
+        text = re.sub(r"(?<=[0-9])[oO](?=[0-9_\-\s]|ms|s|MB|GB|KB|%|us)", "0", text)
+        text = re.sub(r"(?<=[0-9])[iIl](?=[0-9])", "1", text)
+        return text
+
     def process_image(
         self,
         image_path: Path,
@@ -198,6 +208,7 @@ class ImageTriageRouter:
         use_llm_synthesis: bool = True,
     ) -> ImageAsset:
         t0 = time.perf_counter()
+        tmp_ocr_path: Optional[Path] = None
         with Image.open(image_path) as img:
             w, h = img.size
             aspect = max(w / max(1, h), h / max(1, w))
@@ -229,10 +240,29 @@ class ImageTriageRouter:
                 )
 
             visual_feats = self._extract_visual_features(img)
+            # Dark terminal screenshots: invert to black-on-white + 1.5x upscale for crisp PaddleOCR digit recognition
+            if visual_feats["is_dark_terminal"]:
+                inv = ImageOps.invert(img.convert("RGB"))
+                up = inv.resize((int(w * 1.5), int(h * 1.5)), Image.Resampling.LANCZOS)
+                tf = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+                tf.close()
+                tmp_ocr_path = Path(tf.name)
+                up.save(tmp_ocr_path)
 
         ocr_engine = self._get_ocr()
-        ocr_raw, _ = ocr_engine(str(image_path))
-        sorted_text, spatial_boxes = self._sort_ocr_boxes(ocr_raw or [], w, h)
+        try:
+            ocr_target = str(tmp_ocr_path) if tmp_ocr_path else str(image_path)
+            eff_w = int(w * 1.5) if tmp_ocr_path else w
+            eff_h = int(h * 1.5) if tmp_ocr_path else h
+            ocr_raw, _ = ocr_engine(ocr_target)
+        finally:
+            if tmp_ocr_path and tmp_ocr_path.exists():
+                tmp_ocr_path.unlink(missing_ok=True)
+
+        sorted_text, spatial_boxes = self._sort_ocr_boxes(ocr_raw or [], eff_w, eff_h)
+        sorted_text = self._sanitize_tech_ocr_text(sorted_text)
+        for b in spatial_boxes:
+            b["text"] = self._sanitize_tech_ocr_text(b["text"])
         clean_char_count = sum(len(b["text"].replace(" ", "")) for b in spatial_boxes)
 
         # Decision rule:
