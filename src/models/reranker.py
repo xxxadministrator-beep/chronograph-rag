@@ -95,11 +95,19 @@ class OnnxCrossEncoderReranker(BaseReranker):
         sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
         avail_providers = ort.get_available_providers()
-        providers = (
-            ["CUDAExecutionProvider", "CPUExecutionProvider"]
-            if "CUDAExecutionProvider" in avail_providers
-            else ["CPUExecutionProvider"]
-        )
+        if "CUDAExecutionProvider" in avail_providers:
+            providers = [
+                (
+                    "CUDAExecutionProvider",
+                    {
+                        "gpu_mem_limit": 2 * 1024 * 1024 * 1024,
+                        "arena_extend_strategy": "kSameAsRequested",
+                    },
+                ),
+                "CPUExecutionProvider",
+            ]
+        else:
+            providers = ["CPUExecutionProvider"]
         self._session = ort.InferenceSession(
             str(self.model_dir / "onnx" / "model_quantized.onnx"),
             sess_options=sess_opts,
