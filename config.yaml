@@ -1,0 +1,58 @@
+project:
+  name: "ChronoGraph-RAG"
+  version: "1.0.0"
+  description: "面向个人知识演进的多模态双链与时序冲突感知 RAG 问答系统"
+
+storage:
+  corpus_dir: "data/corpus"
+  qdrant_path: "data/storage/qdrant_db"
+  sqlite_path: "data/storage/metadata.db"
+  bm25_path: "data/storage/bm25_index.pkl"
+  collection_name: "chronograph_chunks"
+
+models:
+  ollama_base_url: "http://127.0.0.1:11434"
+  embedding_provider: "ollama"       # ollama (bge-m3 1024d) | openai_compat
+  embedding_model: "bge-m3"
+  embedding_dim: 1024
+  llm_provider: "ollama"             # ollama (qwen3:8b on Vulkan iGPU) | openai_compat
+  llm_model: "qwen3:8b"
+  reranker_provider: "onnx_cross_encoder"  # onnx_cross_encoder (BAAI/bge-reranker-base) | lexical_neural_hybrid
+  reranker_model_repo: "Xenova/bge-reranker-base"
+  vlm_provider: "hybrid_vision"      # ollama_vision (if VLM pulled) + visual_chart_analyzer + rapidocr
+
+parsing:
+  parent_max_chars: 900
+  child_max_chars: 280
+  child_overlap_chars: 45
+  image_triage:
+    min_width: 120
+    min_height: 120
+    max_aspect_ratio: 7.5
+    ocr_dense_char_threshold: 75     # >=75 dense chars -> pure text/code screenshot (OCR route); else Chart/Diagram (VLM route)
+
+retrieval:
+  dense_top_k: 12
+  bm25_top_k: 12
+  enable_hybrid_bm25: true
+  enable_graph_expansion: true
+  graph_seed_top_n: 4
+  graph_max_neighbors: 6
+  rrf_k: 60
+  rrf_weights:
+    dense: 1.0
+    bm25: 0.85
+    graph: 0.75
+  enable_rerank: true
+  rerank_top_k: 4
+  enable_temporal_decay: true
+  temporal_alpha: 0.16               # Weight of recency boost in final rerank score
+  temporal_half_life_days: 240.0
+  enable_crag_fallback: true
+  low_confidence_threshold: 0.22     # Trigger query decomposition/rewrite secondary retrieval
+  refusal_threshold: 0.035           # Below threshold after retry -> refuse to hallucinate
+
+cache:
+  enabled: true
+  max_entries: 512
+  ttl_seconds: 3600

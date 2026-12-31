@@ -1,0 +1,962 @@
+[
+  {
+    "id": "SH-01",
+    "category": "single_hop",
+    "query": "Qdrant 中 BGE-M3 稠密向量的 HNSW 索引构图参数 ef_construct 和 m 分别设为了多少？",
+    "expected_docs": [
+      "向量检索引擎迁移Qdrant复盘-2026"
+    ],
+    "expected_keywords": [
+      "192",
+      "24"
+    ]
+  },
+  {
+    "id": "SH-02",
+    "category": "single_hop",
+    "query": "新版网关自适应过载保护的 CPU 水位阈值 cpu_load_threshold 和熔断冷却窗口是多少？",
+    "expected_docs": [
+      "网关限流v2-自适应令牌桶演进"
+    ],
+    "expected_keywords": [
+      "0.82",
+      "15s"
+    ]
+  },
+  {
+    "id": "SH-03",
+    "category": "single_hop",
+    "query": "网关本地节点每次向控制面批量申请多少个令牌配额（batch_tokens）？",
+    "expected_docs": [
+      "网关限流v2-自适应令牌桶演进"
+    ],
+    "expected_keywords": [
+      "500"
+    ]
+  },
+  {
+    "id": "SH-04",
+    "category": "single_hop",
+    "query": "开启 FP8 KV Cache 量化时使用的具体启动参数名是什么，PPL 困惑度损失是多少？",
+    "expected_docs": [
+      "推理引擎KV-Cache量化升级记录-2026"
+    ],
+    "expected_keywords": [
+      "fp8_e4m3",
+      "0.03"
+    ]
+  },
+  {
+    "id": "SH-05",
+    "category": "single_hop",
+    "query": "L2 语义向量缓存判定命中的余弦相似度阈值设为了多少？",
+    "expected_docs": [
+      "分层缓存反向索引失效设计-2026"
+    ],
+    "expected_keywords": [
+      "0.965"
+    ]
+  },
+  {
+    "id": "SH-06",
+    "category": "single_hop",
+    "query": "父子块切分策略中，子块最大字符数、重叠字符数以及父块最大字符数分别是多少？",
+    "expected_docs": [
+      "父子块与标题树切分优化-2026"
+    ],
+    "expected_keywords": [
+      "280",
+      "45",
+      "900"
+    ]
+  },
+  {
+    "id": "SH-07",
+    "category": "single_hop",
+    "query": "迁移到 gRPC Protobuf packed float 编码后，1024维向量单包体积压缩到了多大？KeepAlive 间隔是多少？",
+    "expected_docs": [
+      "微服务通信迁移gRPC-Protobuf复盘"
+    ],
+    "expected_keywords": [
+      "4.1KB",
+      "20000"
+    ]
+  },
+  {
+    "id": "SH-08",
+    "category": "single_hop",
+    "query": "多模态图片三级分流漏斗过滤无效小图的最小宽高像素和最大宽高比阈值是多少？",
+    "expected_docs": [
+      "多模态图片分级路由策略"
+    ],
+    "expected_keywords": [
+      "120",
+      "7.5"
+    ]
+  },
+  {
+    "id": "SH-09",
+    "category": "single_hop",
+    "query": "双层 Hash 增量同步在 SQLite 中维护了哪两个字段来区分文件级与块级变更？",
+    "expected_docs": [
+      "双层Hash块级增量同步机制"
+    ],
+    "expected_keywords": [
+      "file_hash",
+      "chunk_hash"
+    ]
+  },
+  {
+    "id": "SH-10",
+    "category": "single_hop",
+    "query": "NVMe 存储节点生产环境绑定的内核参数 nvme_poll_queues 和写放大系数 WAF 是多少？",
+    "expected_docs": [
+      "NVMe存储引擎选型笔记"
+    ],
+    "expected_keywords": [
+      "8",
+      "1.38"
+    ]
+  },
+  {
+    "id": "SH-11",
+    "category": "single_hop",
+    "query": "CRAG 状态机触发低置信度二次检索和无答案拒答的分数阈值分别是多少？",
+    "expected_docs": [
+      "CRAG低置信度自纠错状态机设计"
+    ],
+    "expected_keywords": [
+      "0.36",
+      "0.18"
+    ]
+  },
+  {
+    "id": "SH-12",
+    "category": "single_hop",
+    "query": "触发 CRAG 二次检索时，召回窗口会扩大几倍，最多允许重试几次？",
+    "expected_docs": [
+      "CRAG低置信度自纠错状态机设计"
+    ],
+    "expected_keywords": [
+      "2",
+      "1"
+    ]
+  },
+  {
+    "id": "SH-13",
+    "category": "single_hop",
+    "query": "双链图谱一跳扩散中，正向出边、反向入边 Backlink 和同主题簇的边权重各是多少？",
+    "expected_docs": [
+      "双链图谱1-Hop扩散召回算法"
+    ],
+    "expected_keywords": [
+      "1.0",
+      "0.92",
+      "0.95"
+    ]
+  },
+  {
+    "id": "SH-14",
+    "category": "single_hop",
+    "query": "三路混合检索进行加权 RRF 融合时，平滑常数 k 以及稠密、BM25、图谱三路的权重分别是多少？",
+    "expected_docs": [
+      "双链图谱1-Hop扩散召回算法"
+    ],
+    "expected_keywords": [
+      "60",
+      "1.0",
+      "0.85",
+      "0.75"
+    ]
+  },
+  {
+    "id": "SH-15",
+    "category": "single_hop",
+    "query": "定时索引重建为什么禁用 Redlock，改用 etcd 锁后的 lease_ttl 和续约心跳间隔是多少？",
+    "expected_docs": [
+      "分布式锁Redlock弃用与etcd租约实践"
+    ],
+    "expected_keywords": [
+      "Fencing",
+      "15s",
+      "5s"
+    ]
+  },
+  {
+    "id": "SH-16",
+    "category": "single_hop",
+    "query": "etcd 分布式锁在进程发生 20 秒 GC STW 后靠校验什么条件拦截滞后脏写？",
+    "expected_docs": [
+      "分布式锁Redlock弃用与etcd租约实践"
+    ],
+    "expected_keywords": [
+      "request_revision",
+      "storage_min_revision"
+    ]
+  },
+  {
+    "id": "SH-17",
+    "category": "single_hop",
+    "query": "FastAPI 隔离 ONNX 阻塞推理使用的线程池上限 max_inference_workers 设为了多少？",
+    "expected_docs": [
+      "FastAPI异步并发与SSE流式背压调优"
+    ],
+    "expected_keywords": [
+      "6"
+    ]
+  },
+  {
+    "id": "SH-18",
+    "category": "single_hop",
+    "query": "FastAPI 网关中 HTTPX 连接池的 max_connections 与 max_keepalive_connections 参数是多少？",
+    "expected_docs": [
+      "FastAPI异步并发与SSE流式背压调优"
+    ],
+    "expected_keywords": [
+      "100",
+      "32"
+    ]
+  },
+  {
+    "id": "SH-19",
+    "category": "single_hop",
+    "query": "SSE 流式推送队列的背压上限 sse_queue_maxsize 和断连回收超时时间是多少？",
+    "expected_docs": [
+      "FastAPI异步并发与SSE流式背压调优"
+    ],
+    "expected_keywords": [
+      "64",
+      "3.0s"
+    ]
+  },
+  {
+    "id": "SH-20",
+    "category": "single_hop",
+    "query": "多模态路由判定深色终端或纯文本截图走本地 OCR 的字符数阈值和彩色像素比条件是什么？",
+    "expected_docs": [
+      "多模态图片分级路由策略"
+    ],
+    "expected_keywords": [
+      "75",
+      "0.08"
+    ]
+  },
+  {
+    "id": "SH-21",
+    "category": "single_hop",
+    "query": "双链一跳扩散选取前几篇种子文档（graph_seed_top_n），最多引入几篇邻居文档？",
+    "expected_docs": [
+      "双链图谱1-Hop扩散召回算法"
+    ],
+    "expected_keywords": [
+      "4",
+      "6"
+    ]
+  },
+  {
+    "id": "SH-22",
+    "category": "single_hop",
+    "query": "目录增量扫描时如果文档的 file_hash 未发生变化，单文件跳过耗时在什么量级？",
+    "expected_docs": [
+      "双层Hash块级增量同步机制"
+    ],
+    "expected_keywords": [
+      "0.5ms"
+    ]
+  },
+  {
+    "id": "MH-01",
+    "category": "multi_hop",
+    "query": "网关切换为本地预扣 batch_tokens=500 的双层自适应限流架构后，在关联的集群实测中稳定峰值吞吐量和异常错误率是多少？",
+    "expected_docs": [
+      "网关限流v2-自适应令牌桶演进",
+      "2026Q1核心网关压测复盘"
+    ],
+    "expected_keywords": [
+      "48500",
+      "0.012%"
+    ]
+  },
+  {
+    "id": "MH-02",
+    "category": "multi_hop",
+    "query": "在启用 fp8_e4m3 与 APC 将单卡并发提升到 52 路的同时，配套推理容器若遇到默认幂次内存池 OOM 该把扩展策略改成什么？",
+    "expected_docs": [
+      "推理引擎KV-Cache量化升级记录-2026",
+      "ONNXRuntime内存池排障笔记"
+    ],
+    "expected_keywords": [
+      "kSameAsRequested",
+      "6144"
+    ]
+  },
+  {
+    "id": "MH-03",
+    "category": "multi_hop",
+    "query": "当双层 Hash 差集算法识别出修改文档并更新向量后，下游关联的缓存层是通过什么数据结构联动清理旧问答结果的？",
+    "expected_docs": [
+      "双层Hash块级增量同步机制",
+      "分层缓存反向索引失效设计-2026"
+    ],
+    "expected_keywords": [
+      "Doc_ID",
+      "Cache_Key"
+    ]
+  },
+  {
+    "id": "MH-04",
+    "category": "multi_hop",
+    "query": "迁移到 Qdrant 并将查询超时收紧到 4.5s 的那次架构升级中，配套的缓存淘汰层设定的 L2 语义阈值和兜底 TTL 是多少？",
+    "expected_docs": [
+      "向量检索引擎迁移Qdrant复盘-2026",
+      "分层缓存反向索引失效设计-2026"
+    ],
+    "expected_keywords": [
+      "0.965",
+      "3600s"
+    ]
+  },
+  {
+    "id": "MH-05",
+    "category": "multi_hop",
+    "query": "采用 280 字符子块与 900 字符父块的结构化切分方案里，对于文档内嵌图片的三级分流解析平均单篇耗时是多少秒？",
+    "expected_docs": [
+      "父子块与标题树切分优化-2026",
+      "多模态图片分级路由策略"
+    ],
+    "expected_keywords": [
+      "3.8"
+    ]
+  },
+  {
+    "id": "MH-06",
+    "category": "multi_hop",
+    "query": "支撑 Raft 元数据分片状态机快照的底层存储节点，绑定的 nvme_poll_queues 内核参数和写放大系数 WAF 是多少？",
+    "expected_docs": [
+      "Raft元数据集群脑裂排障实录",
+      "NVMe存储引擎选型笔记"
+    ],
+    "expected_keywords": [
+      "8",
+      "1.38"
+    ]
+  },
+  {
+    "id": "MH-07",
+    "category": "multi_hop",
+    "query": "绑定了 nvme_poll_queues=8 且 WAF=1.38 的存储节点上，3月14日凌晨发生的元数据主节点退位故障报错码是什么？",
+    "expected_docs": [
+      "NVMe存储引擎选型笔记",
+      "Raft元数据集群脑裂排障实录"
+    ],
+    "expected_keywords": [
+      "ERR_RAFT_LEASE_4091"
+    ]
+  },
+  {
+    "id": "MH-08",
+    "category": "multi_hop",
+    "query": "通过 CDC 接入订单主库变更事件的实时风控流式数仓，其上游主库曾因为哪个僵尸复制槽残留导致磁盘告警？",
+    "expected_docs": [
+      "实时订单风控流式数仓设计",
+      "PostgreSQL复制槽WAL暴涨事故处理"
+    ],
+    "expected_keywords": [
+      "debezium_cdc_v1_stale"
+    ]
+  },
+  {
+    "id": "MH-09",
+    "category": "multi_hop",
+    "query": "曾发生 PG_SLOT_LAG_5503 复制槽磁盘告警的那套订单数据库，它推送到下游流式数仓的端到端对账延迟 SLA 和死信保留时长是多少？",
+    "expected_docs": [
+      "PostgreSQL复制槽WAL暴涨事故处理",
+      "实时订单风控流式数仓设计"
+    ],
+    "expected_keywords": [
+      "1.8",
+      "72"
+    ]
+  },
+  {
+    "id": "MH-10",
+    "category": "multi_hop",
+    "query": "早期使用 Chroma 单机版且超时设 30s 的初版方案废弃后，新引擎的 HNSW 参数 ef_construct 和 m 改成了多少？",
+    "expected_docs": [
+      "向量数据库初版选型记录-2025",
+      "向量检索引擎迁移Qdrant复盘-2026"
+    ],
+    "expected_keywords": [
+      "192",
+      "24"
+    ]
+  },
+  {
+    "id": "MH-11",
+    "category": "multi_hop",
+    "query": "早期 Redis Lua 固定窗口 12000 QPS 限流方案被替代后，新版双层限流在 wrk2 4小时混合流量压测下的 P99 延迟降到了多少毫秒？",
+    "expected_docs": [
+      "网关限流初版方案-固定窗口",
+      "网关限流v2-自适应令牌桶演进",
+      "2026Q1核心网关压测复盘"
+    ],
+    "expected_keywords": [
+      "19.4"
+    ]
+  },
+  {
+    "id": "MH-12",
+    "category": "multi_hop",
+    "query": "把初版 30 分钟固定 TTL 造成 34% 脏读的缓存重构之后，上游文档变更检测靠哪两个层级的 Hash 做集合差集？",
+    "expected_docs": [
+      "RAG问答缓存初版TTL方案-2025",
+      "分层缓存反向索引失效设计-2026",
+      "双层Hash块级增量同步机制"
+    ],
+    "expected_keywords": [
+      "file_hash",
+      "chunk_hash"
+    ]
+  },
+  {
+    "id": "MH-13",
+    "category": "multi_hop",
+    "query": "替代了 500 字符平铺硬切分的新版父子块方案中，如何过滤掉文档里无意义的装饰小图标和分割横幅？",
+    "expected_docs": [
+      "文本固定窗口切分实验记录-2025",
+      "父子块与标题树切分优化-2026",
+      "多模态图片分级路由策略"
+    ],
+    "expected_keywords": [
+      "120",
+      "7.5"
+    ]
+  },
+  {
+    "id": "MH-14",
+    "category": "multi_hop",
+    "query": "在 wrk2 持续 4 小时压测测出 0.012% 错误率的那套新版网关架构，触发过载保护的 CPU 水位阈值是多少？",
+    "expected_docs": [
+      "2026Q1核心网关压测复盘",
+      "网关限流v2-自适应令牌桶演进"
+    ],
+    "expected_keywords": [
+      "0.82"
+    ]
+  },
+  {
+    "id": "MH-15",
+    "category": "multi_hop",
+    "query": "解决 ERR_ORT_ARENA_7720 内存峰值问题的配套主推理引擎，在 2026 年 4 月启用了什么 KV Cache 量化格式？",
+    "expected_docs": [
+      "ONNXRuntime内存池排障笔记",
+      "推理引擎KV-Cache量化升级记录-2026"
+    ],
+    "expected_keywords": [
+      "fp8_e4m3"
+    ]
+  },
+  {
+    "id": "MH-16",
+    "category": "multi_hop",
+    "query": "端到端对账延迟 SLA 小于等于 1.8 秒的订单风控流式数仓，其上游 PostgreSQL 主库加固后的 max_slot_wal_keep_size 设为了多少？",
+    "expected_docs": [
+      "实时订单风控流式数仓设计",
+      "PostgreSQL复制槽WAL暴涨事故处理"
+    ],
+    "expected_keywords": [
+      "4096MB"
+    ]
+  },
+  {
+    "id": "MM-01",
+    "category": "multimodal",
+    "query": "Raft 元数据主节点租约过期终端截图中显示的报错码（ErrorCode）和 NTP 时钟漂移（clock_drift）具体是多少？",
+    "expected_docs": [
+      "Raft元数据集群脑裂排障实录"
+    ],
+    "expected_keywords": [
+      "ERR_RAFT_LEASE_4091",
+      "487ms"
+    ]
+  },
+  {
+    "id": "MM-02",
+    "category": "multimodal",
+    "query": "Raft 脑裂排障终端截图里调整后的启动参数 --raft-election-tick 和 --heartbeat-ms 分别是多少？",
+    "expected_docs": [
+      "Raft元数据集群脑裂排障实录"
+    ],
+    "expected_keywords": [
+      "25",
+      "120"
+    ]
+  },
+  {
+    "id": "MM-03",
+    "category": "multimodal",
+    "query": "ONNXRuntime BFCArena 内存溢出截图中的异常代码是什么？修复后峰值内存从 7980MB 降到了多少 MB？",
+    "expected_docs": [
+      "ONNXRuntime内存池排障笔记"
+    ],
+    "expected_keywords": [
+      "ERR_ORT_ARENA_7720",
+      "4320"
+    ]
+  },
+  {
+    "id": "MM-04",
+    "category": "multimodal",
+    "query": "ONNXRuntime 排障截图中 inference_server.yaml 配置的 arena_extend_strategy 和 gpu_mem_limit_mb 是什么？",
+    "expected_docs": [
+      "ONNXRuntime内存池排障笔记"
+    ],
+    "expected_keywords": [
+      "kSameAsRequested",
+      "6144"
+    ]
+  },
+  {
+    "id": "MM-05",
+    "category": "multimodal",
+    "query": "PostgreSQL 磁盘告警截图中告警码是什么？僵尸复制槽 debezium_cdc_v1_stale 积压了多少 GB 的 WAL？",
+    "expected_docs": [
+      "PostgreSQL复制槽WAL暴涨事故处理"
+    ],
+    "expected_keywords": [
+      "PG_SLOT_LAG_5503",
+      "184"
+    ]
+  },
+  {
+    "id": "MM-06",
+    "category": "multimodal",
+    "query": "PostgreSQL 复制槽事故截图中加固配置的 max_slot_wal_keep_size 和 wal_compression 参数值是什么？",
+    "expected_docs": [
+      "PostgreSQL复制槽WAL暴涨事故处理"
+    ],
+    "expected_keywords": [
+      "4096MB",
+      "zstd"
+    ]
+  },
+  {
+    "id": "MM-07",
+    "category": "multimodal",
+    "query": "多模态文档解析对比柱状图中，“全量VLM直出”和“分级路由(OCR+VLM)”的单篇耗时与图表问答 Hit@5 分别是多少？",
+    "expected_docs": [
+      "多模态图片分级路由策略"
+    ],
+    "expected_keywords": [
+      "18.6",
+      "3.8",
+      "88.7"
+    ]
+  },
+  {
+    "id": "MM-08",
+    "category": "multimodal",
+    "query": "在 2026Q1 核心网关压测柱状图中，固定窗口v1、滑动日志v1.5 和自适应BBR令牌桶v2 三个阶段的 P99 延迟各是多少毫秒？",
+    "expected_docs": [
+      "2026Q1核心网关压测复盘"
+    ],
+    "expected_keywords": [
+      "142.5",
+      "68.0",
+      "19.4"
+    ]
+  },
+  {
+    "id": "MM-09",
+    "category": "multimodal",
+    "query": "实时订单风控流式数仓架构图中，Kafka 的 Topic 名称和分区数是多少？Flink 聚合窗口与 Watermark 设为了多少？",
+    "expected_docs": [
+      "实时订单风控流式数仓设计"
+    ],
+    "expected_keywords": [
+      "order-events",
+      "16",
+      "500ms",
+      "2s"
+    ]
+  },
+  {
+    "id": "MM-10",
+    "category": "multimodal",
+    "query": "实时订单风控流式数仓架构图里，下游 ClickHouse 使用什么表引擎？Flink 解析异常路由到哪个死信队列并保留多久？",
+    "expected_docs": [
+      "实时订单风控流式数仓设计"
+    ],
+    "expected_keywords": [
+      "ReplacingMergeTree",
+      "DLQ-Redis-Stream",
+      "72"
+    ]
+  },
+  {
+    "id": "MM-11",
+    "category": "multimodal",
+    "query": "根据《分布式存储引擎选型与跨页压测表》PDF 报告，LeanStore-NVMe 的 4KB 随机读 IOPS、混合读写 P999 延迟和 100GB 崩溃恢复耗时是多少？",
+    "expected_docs": [
+      "分布式存储引擎选型与跨页压测表"
+    ],
+    "expected_keywords": [
+      "462K",
+      "185",
+      "4.2"
+    ]
+  },
+  {
+    "id": "MM-12",
+    "category": "multimodal",
+    "query": "分布式存储引擎压测 PDF 表格中，RocksDB-v8 和 Pebble-Go 的 100GB 崩溃恢复耗时与空间放大率分别是多少？",
+    "expected_docs": [
+      "分布式存储引擎选型与跨页压测表"
+    ],
+    "expected_keywords": [
+      "19.6",
+      "1.42",
+      "16.1",
+      "1.36"
+    ]
+  },
+  {
+    "id": "MM-13",
+    "category": "multimodal",
+    "query": "分布式存储引擎选型双栏 PDF 中测试裸金属服务器使用的 CPU 型号、NVMe SSD 型号与 Linux 内核版本是什么？",
+    "expected_docs": [
+      "分布式存储引擎选型与跨页压测表"
+    ],
+    "expected_keywords": [
+      "6430",
+      "PM9A3",
+      "6.8.12"
+    ]
+  },
+  {
+    "id": "MM-14",
+    "category": "multimodal",
+    "query": "《2026端侧大模型量化与异构推理评测报告》PDF 中，IQ4_XS + Eagle-2 方案的模型体积、1K Prefill 速度和 Decode 生成速度各是多少？",
+    "expected_docs": [
+      "2026端侧大模型量化与NPU异构推理评测报告"
+    ],
+    "expected_keywords": [
+      "4.3",
+      "385",
+      "41.7"
+    ]
+  },
+  {
+    "id": "MM-15",
+    "category": "multimodal",
+    "query": "端侧大模型量化评测双栏 PDF 右栏中，Eagle-2 草稿头的参数量、无损加速比和平均接受长度（Mean Accepted Tokens）是多少？",
+    "expected_docs": [
+      "2026端侧大模型量化与NPU异构推理评测报告"
+    ],
+    "expected_keywords": [
+      "0.25B",
+      "2.27",
+      "3.42"
+    ]
+  },
+  {
+    "id": "MM-16",
+    "category": "multimodal",
+    "query": "端侧大模型评测 PDF 表格里，RTN-INT4 与 IQ4_XS+Eagle-2 的中文 RAG 准确率相差多少（各自百分比是多少）？",
+    "expected_docs": [
+      "2026端侧大模型量化与NPU异构推理评测报告"
+    ],
+    "expected_keywords": [
+      "74.2%",
+      "81.9%"
+    ]
+  },
+  {
+    "id": "TC-01",
+    "category": "temporal_conflict",
+    "query": "目前我们的个人知识库现行使用的是哪款向量数据库引擎？查询连接超时 vector_query_timeout 配置为多少秒？",
+    "expected_docs": [
+      "向量检索引擎迁移Qdrant复盘-2026"
+    ],
+    "deprecated_doc": "向量数据库初版选型记录-2025",
+    "expected_keywords": [
+      "Qdrant",
+      "4.5s"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-02",
+    "category": "temporal_conflict",
+    "query": "向量检索客户端的超时时间设置和底层引擎选型经历了怎样的调整，现在生效的是哪个？",
+    "expected_docs": [
+      "向量检索引擎迁移Qdrant复盘-2026"
+    ],
+    "deprecated_doc": "向量数据库初版选型记录-2025",
+    "expected_keywords": [
+      "Qdrant",
+      "4.5s",
+      "Chroma"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-03",
+    "category": "temporal_conflict",
+    "query": "现在线上网关现行采用的限流算法架构是什么？还是用 Redis Lua 固定窗口 12000 QPS 吗？",
+    "expected_docs": [
+      "网关限流v2-自适应令牌桶演进"
+    ],
+    "deprecated_doc": "网关限流初版方案-固定窗口",
+    "expected_keywords": [
+      "BBR",
+      "自适应令牌桶",
+      "500"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-04",
+    "category": "temporal_conflict",
+    "query": "请说明当前网关限流方案的具体机制以及它与早期方案的区别。",
+    "expected_docs": [
+      "网关限流v2-自适应令牌桶演进"
+    ],
+    "deprecated_doc": "网关限流初版方案-固定窗口",
+    "expected_keywords": [
+      "自适应令牌桶",
+      "固定窗口"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-05",
+    "category": "temporal_conflict",
+    "query": "当前线上大模型推理服务的 KV Cache 存储精度配置是什么？单张 24GB 显卡在 8K 上下文下最大并发 max_num_seqs 是多少路？",
+    "expected_docs": [
+      "推理引擎KV-Cache量化升级记录-2026"
+    ],
+    "deprecated_doc": "大模型推理解码配置-2025春",
+    "expected_keywords": [
+      "FP8",
+      "52"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-06",
+    "category": "temporal_conflict",
+    "query": "推理服务单卡 24GB 显存的 max_num_seqs 并发路数上限现在是多少，KV Cache 方案做过什么变更？",
+    "expected_docs": [
+      "推理引擎KV-Cache量化升级记录-2026"
+    ],
+    "deprecated_doc": "大模型推理解码配置-2025春",
+    "expected_keywords": [
+      "52",
+      "16",
+      "fp8_e4m3"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-07",
+    "category": "temporal_conflict",
+    "query": "目前 RAG 系统的问答缓存过期时间和失效策略是怎么设计的？修改笔记后还会出现脏读吗？",
+    "expected_docs": [
+      "分层缓存反向索引失效设计-2026"
+    ],
+    "deprecated_doc": "RAG问答缓存初版TTL方案-2025",
+    "expected_keywords": [
+      "反向索引",
+      "3600s",
+      "0.965"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-08",
+    "category": "temporal_conflict",
+    "query": "问答缓存层现在的 TTL 时长和缓存淘汰机制是什么？",
+    "expected_docs": [
+      "分层缓存反向索引失效设计-2026"
+    ],
+    "deprecated_doc": "RAG问答缓存初版TTL方案-2025",
+    "expected_keywords": [
+      "3600s",
+      "Doc_ID"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-09",
+    "category": "temporal_conflict",
+    "query": "现在知识库离线文档切分使用的是什么切块策略和字符长度参数？",
+    "expected_docs": [
+      "父子块与标题树切分优化-2026"
+    ],
+    "deprecated_doc": "文本固定窗口切分实验记录-2025",
+    "expected_keywords": [
+      "父子块",
+      "280",
+      "900"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-10",
+    "category": "temporal_conflict",
+    "query": "Markdown 文档切块的 chunk 大小配置目前是多少，和以前固定 500 字符切分有何不同？",
+    "expected_docs": [
+      "父子块与标题树切分优化-2026"
+    ],
+    "deprecated_doc": "文本固定窗口切分实验记录-2025",
+    "expected_keywords": [
+      "280",
+      "900"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-11",
+    "category": "temporal_conflict",
+    "query": "当前微服务内部传输 1024 维向量采用什么通信协议与序列化方案？单次序列化耗时是多少毫秒？",
+    "expected_docs": [
+      "微服务通信迁移gRPC-Protobuf复盘"
+    ],
+    "deprecated_doc": "微服务内部通信协议v1-JSON",
+    "expected_keywords": [
+      "gRPC",
+      "Protobuf",
+      "0.42ms"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-12",
+    "category": "temporal_conflict",
+    "query": "检索服务与编排网关之间传输向量的报文大小和序列化 CPU 耗时目前是多少？",
+    "expected_docs": [
+      "微服务通信迁移gRPC-Protobuf复盘"
+    ],
+    "deprecated_doc": "微服务内部通信协议v1-JSON",
+    "expected_keywords": [
+      "4.1KB",
+      "0.42ms"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-13",
+    "category": "temporal_conflict",
+    "query": "如果我现在部署这套系统，向量数据库超时参数和内部 RPC 协议应该按哪套最新标准配？",
+    "expected_docs": [
+      "向量检索引擎迁移Qdrant复盘-2026",
+      "微服务通信迁移gRPC-Protobuf复盘"
+    ],
+    "deprecated_doc": "向量数据库初版选型记录-2025",
+    "expected_keywords": [
+      "4.5s",
+      "gRPC"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "TC-14",
+    "category": "temporal_conflict",
+    "query": "请确认现行有效的文档切块粒度与问答缓存失效机制分别是什么？",
+    "expected_docs": [
+      "父子块与标题树切分优化-2026",
+      "分层缓存反向索引失效设计-2026"
+    ],
+    "deprecated_doc": "文本固定窗口切分实验记录-2025",
+    "expected_keywords": [
+      "280",
+      "反向索引"
+    ],
+    "expect_conflict": true
+  },
+  {
+    "id": "UA-01",
+    "category": "unanswerable",
+    "query": "在 iOS SwiftUI 开发中如何使用 CoreData 配置 CloudKit 跨设备增量同步冲突策略？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-02",
+    "category": "unanswerable",
+    "query": "以太坊 Solidity 智能合约升级为 EIP-4844 Blob 交易后如何计算最佳 Gas 小费上限？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-03",
+    "category": "unanswerable",
+    "query": "Unity HDRP 渲染管线中开启屏幕空间全局光照 SSGI 时如何修复水面反射噪点？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-04",
+    "category": "unanswerable",
+    "query": "使用 CRISPR-Cas9 进行植物基因敲除实验时的退火引物温度应该设置为多少摄氏度？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-05",
+    "category": "unanswerable",
+    "query": "SAP ERP 财务模块在做月末跨币种合并报表时的汇率折算凭证科目代码是多少？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-06",
+    "category": "unanswerable",
+    "query": "自动驾驶激光雷达与毫米波雷达外参标定中棋盘格靶标的最小摆放距离要求是多少米？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-07",
+    "category": "unanswerable",
+    "query": "Flutter 在鸿蒙 HarmonyOS Next 平台上调用蓝牙低功耗 BLE 广播接口的权限声明怎么写？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-08",
+    "category": "unanswerable",
+    "query": "量子计算超导比特芯片在稀释制冷机 mK 温区下的退相干时间 T1 是多少微秒？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-09",
+    "category": "unanswerable",
+    "query": "量化私募期权做市策略中使用 Black-Scholes 模型校准隐含波动率微笑曲线的参数是什么？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-10",
+    "category": "unanswerable",
+    "query": "5G 核心网 UPF 用户面功能开启 DPDK 巨页内存绑定时的无线基站切换时延是多少？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-11",
+    "category": "unanswerable",
+    "query": "Blender Cycles 渲染器导出 USDZ 骨骼动画到 Apple Vision Pro 时的材质贴图烘焙尺寸上限是多少？",
+    "expected_docs": [],
+    "expect_refusal": true
+  },
+  {
+    "id": "UA-12",
+    "category": "unanswerable",
+    "query": "新能源汽车动力电池 BMS 热管理系统中硅碳负极快充析锂保护的截止电压阈值是多少伏？",
+    "expected_docs": [],
+    "expect_refusal": true
+  }
+]

@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronoGraph-RAG | 多模态双链与时序冲突感知知识库工作台</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #6366f1;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    header {
+      background: rgba(17, 24, 39, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      width: 36px; height: 36px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: #fff;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .nav-tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 8px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all 0.18s;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--panel-2); }
+    .tab-btn.active {
+      color: #fff;
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(59, 130, 246, 0.55);
+    }
+    .stats-strip {
+      display: flex; gap: 16px; font-size: 12px; color: var(--muted);
+    }
+    .stat-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .stat-pill b { color: #38bdf8; }
+
+    main { max-width: 1480px; margin: 0 auto; padding: 20px 24px; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    /* QA & X-Ray Grid */
+    .qa-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #e2e8f0;
+    }
+    .preset-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .preset-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+
+    .query-box { display: flex; gap: 10px; }
+    .query-input {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 9px;
+      font-size: 14px;
+      outline: none;
+    }
+    .query-input:focus { border-color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+      padding: 0 22px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+
+    /* Conflict Alert Card */
+    .conflict-card {
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .conflict-header {
+      color: #fbbf24;
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .conflict-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+    .conf-old {
+      background: rgba(239, 68, 68, 0.1);
+      border-left: 3px solid var(--red);
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+    .conf-new {
+      background: rgba(16, 185, 129, 0.1);
+      border-left: 3px solid var(--green);
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+
+    .answer-body {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 16px;
+      font-size: 14.5px;
+      white-space: pre-wrap;
+      line-height: 1.75;
+    }
+    .cite-badge {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      padding: 0 6px;
+      border-radius: 5px;
+      font-family: monospace;
+      font-size: 12px;
+      margin: 0 2px;
+    }
+    .meta-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .badge {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .b-blue { background: rgba(59,130,246,0.18); color: #60a5fa; }
+    .b-green { background: rgba(16,185,129,0.18); color: #34d399; }
+    .b-amber { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .b-purple { background: rgba(168,85,247,0.18); color: #c084fc; }
+    .b-red { background: rgba(239,68,68,0.18); color: #f87171; }
+
+    /* Citations & Multimodal Previews */
+    .cite-grid { display: grid; gap: 10px; margin-top: 12px; }
+    .cite-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      font-size: 12.5px;
+    }
+    .cite-item.verified { border-color: rgba(16, 185, 129, 0.6); }
+    .cite-top { display: flex; justify-content: space-between; margin-bottom: 6px; font-weight: 600; }
+    .mm-img-preview {
+      margin-top: 8px;
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      display: block;
+    }
+
+    /* Toggles & X-Ray Trace */
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .toggle-row {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+    .trace-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-bottom: 1px solid #1e293b;
+      font-size: 12.5px;
+    }
+    .cand-card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .score-bar-wrap {
+      height: 6px;
+      background: #1e293b;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .score-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); }
+
+    /* Ablation Table */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; background: #0f172a; }
+    tr:hover td { background: rgba(30, 41, 59, 0.5); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 16px;
+    }
+    .kpi-val { font-size: 26px; font-weight: 800; color: #38bdf8; margin: 4px 0; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal.open { display: flex; }
+    .modal img { max-width: 92vw; max-height: 88vh; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">CG</div>
+      <div>
+        <h1>ChronoGraph-RAG 链路透视工作台</h1>
+        <p>多模态分级路由 · [[双链]] 1-Hop 图谱扩散 · 跨期版本冲突消解 · 双层 Hash 增量热同步</p>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('qa', this)">🔍 多模态问答 & X-Ray 透视</button>
+      <button class="tab-btn" onclick="switchTab('ablation', this)">📊 6 阶段真实消融实验看板</button>
+      <button class="tab-btn" onclick="switchTab('graph', this)">🕸️ 双链知识图谱 & 图片分流</button>
+      <button class="tab-btn" onclick="switchTab('sync', this)">⚡ 块级增量热更新演练场</button>
+    </div>
+    <div class="stats-strip" id="topStats">
+      <span class="stat-pill">文档: <b id="stDocs">-</b></span>
+      <span class="stat-pill">子块: <b id="stChunks">-</b></span>
+      <span class="stat-pill">双链边: <b id="stEdges">-</b></span>
+      <span class="stat-pill">缓存命中: <b id="stCache">0</b></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: QA & X-RAY -->
+    <section id="tab-qa" class="tab-view active">
+      <div class="qa-grid">
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>🎯 面试演示一键测试场景（点击填入真实评测问题）</span>
+            </div>
+            <div class="preset-list">
+              <button class="preset-pill" onclick="fillQuery('网关切换为本地预扣 batch_tokens=500 的双层自适应限流架构后，在关联的集群实测中稳定峰值吞吐量和异常错误率是多少？')">🔗 双链跨笔记多跳推理</button>
+              <button class="preset-pill" onclick="fillQuery('目前我们的个人知识库现行使用的是哪款向量数据库引擎？查询连接超时 vector_query_timeout 配置为多少秒？')">⚠️ 新旧笔记版本冲突消解</button>
+              <button class="preset-pill" onclick="fillQuery('在 2026Q1 核心网关压测柱状图中，固定窗口v1、滑动日志v1.5 和自适应BBR令牌桶v2 三个阶段的 P99 延迟各是多少毫秒？')">📊 柱状图多模态数值问答</button>
+              <button class="preset-pill" onclick="fillQuery('Raft 元数据主节点租约过期终端截图中显示的报错码（ErrorCode）和 NTP 时钟漂移（clock_drift）具体是多少？')">🖥️ 深色终端截图 OCR 提取</button>
+              <button class="preset-pill" onclick="fillQuery('根据《分布式存储引擎选型与跨页压测表》PDF 报告，LeanStore-NVMe 的 4KB 随机读 IOPS、混合读写 P999 延迟和 100GB 崩溃恢复耗时是多少？')">📑 双栏 PDF 跨列表格解析</button>
+              <button class="preset-pill" onclick="fillQuery('以太坊 Solidity 智能合约升级为 EIP-4844 Blob 交易后如何计算最佳 Gas 小费上限？')">🛡️ 知识库外无答案拒答保护</button>
+            </div>
+            <div class="query-box">
+              <input id="queryInput" class="query-input" type="text" placeholder="输入个人知识库技术问题（支持图表、终端报错码、双链跨篇关联与历史演进查询）..." />
+              <button id="askBtn" class="btn-primary" onclick="runQuery()">发送检索问答</button>
+            </div>
+          </div>
+
+          <div id="resultContainer" class="card" style="display:none;">
+            <div class="meta-badges" id="ansMetaBadges"></div>
+            <div id="conflictZone"></div>
+            <div class="answer-body" id="answerText"></div>
+            <div class="card-title" style="margin-top:18px;">📌 句子级溯源证据与多模态原图联动</div>
+            <div class="cite-grid" id="citationsList"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT X-RAY PANEL -->
+        <div>
+          <div class="card">
+            <div class="card-title">⚙️ 可插拔模块实时开关（工厂模式消融对比）</div>
+            <div class="toggle-grid">
+              <label class="toggle-row"><span>BM25 稀疏混合召回</span><input type="checkbox" id="tgBm25" checked /></label>
+              <label class="toggle-row"><span>Parent-Child 父块还原</span><input type="checkbox" id="tgParent" checked /></label>
+              <label class="toggle-row"><span>[[双链]] 1-Hop 图谱扩散</span><input type="checkbox" id="tgGraph" checked /></label>
+              <label class="toggle-row"><span>ONNX Cross-Encoder 精排</span><input type="checkbox" id="tgRerank" checked /></label>
+              <label class="toggle-row"><span>时序衰减 & 版本冲突检测</span><input type="checkbox" id="tgTemporal" checked /></label>
+              <label class="toggle-row"><span>CRAG 二次检索 & 拒答门控</span><input type="checkbox" id="tgCrag" checked /></label>
+              <label class="toggle-row"><span>L1/L2 分层缓存加速</span><input type="checkbox" id="tgCache" checked /></label>
+              <label class="toggle-row"><span>仅测检索链路 (跳过LLM)</span><input type="checkbox" id="tgSkipLlm" /></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">⏱️ 在线检索全链路耗时瀑布图 (Pipeline Trace)</div>
+            <div id="traceList"><p style="color:var(--muted);font-size:12.5px;">发起一次提问以查看各阶段毫秒级耗时与内部参数...</p></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🔬 多路召回 → RRF → 精排 → 时序校准分数透视</div>
+            <div id="candidatesXray"><p style="color:var(--muted);font-size:12.5px;">候选 Chunk 多路来源标签与精排得分变化将在此展示...</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ABLATION DASHBOARD -->
+    <section id="tab-ablation" class="tab-view">
+      <div class="kpi-grid" id="ablationKpis"></div>
+      <div class="card">
+        <div class="card-title">📈 80 题分层基准集 — 6 阶段可插拔模块真实消融对比表</div>
+        <div style="overflow-x:auto;">
+          <table id="ablationTable">
+            <thead>
+              <tr>
+                <th>实验配置阶段</th>
+                <th>Hit@1</th>
+                <th>Hit@5</th>
+                <th>MRR@5</th>
+                <th>双链多跳全召回@5</th>
+                <th>多模态Hit@5</th>
+                <th>关键事实覆盖@5</th>
+                <th>新版优先率</th>
+                <th>无答案拒答率</th>
+                <th>平均检索耗时</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" id="cacheBenchCard"></div>
+    </section>
+
+    <!-- TAB 3: GRAPH & MULTIMODAL TRIAGE -->
+    <section id="tab-graph" class="tab-view">
+      <div class="qa-grid">
+        <div class="card">
+          <div class="card-title">🕸️ 个人知识库 [[WikiLink]] 双链与版本演进拓扑图</div>
+          <svg id="graphSvg" width="100%" height="540" viewBox="0 0 820 540" style="background:#0f172a;border-radius:10px;border:1px solid #1e293b;"></svg>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🖼️ 多模态图片三级分流漏斗统计</div>
+            <div id="imageTriageStats"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">📚 已索引多模态知识源清单</div>
+            <div id="docInventory" style="max-height:330px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LIVE INCREMENTAL HOT SYNC -->
+    <section id="tab-sync" class="tab-view">
+      <div class="card">
+        <div class="card-title">⚡ 文件级 + Chunk 级双层 Hash 增量热更新 & 反向索引缓存淘汰演练</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+          演练步骤：① 先在第一页提问“Qdrant 中 BGE-M3 的 HNSW 参数”，第二次提问可观察到 <b>L1 缓存毫秒级命中</b>；② 在下方对该笔记追加一段补充记录并触发热同步；③ 观察系统<b>仅重算新增的 1 个差异块（复用其余未改块向量）</b>，并通过 <code>Doc_ID -> Cache_Key</code> 反向索引自动清除关联缓存，实现 0 脏读！
+        </p>
+        <div style="display:grid;gap:12px;max-width:780px;">
+          <select id="editDocSelect" class="query-input"></select>
+          <textarea id="editAppendText" class="query-input" rows="3">2026-05-10 线上巡检补充：Qdrant 集群开启 quantization scalar INT8 后内存占用进一步下降 38%，P99 维持 4.1ms。</textarea>
+          <div style="display:flex;gap:12px;">
+            <button class="btn-primary" style="padding:10px 20px;" onclick="triggerHotEdit()">写入修改并执行双层 Hash 增量同步</button>
+            <button class="preset-pill" onclick="triggerScanOnly()">仅执行目录无变更扫描 (测试 file_hash 短路耗时)</button>
+          </div>
+          <pre id="syncReportBox" class="answer-body" style="font-size:12.5px;display:none;"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="imgModal" class="modal" onclick="this.classList.remove('open')">
+    <img id="modalImgEl" src="" alt="preview" />
+  </div>
+
+  <script>
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+      if (name === 'ablation') loadAblation();
+      if (name === 'graph' || name === 'sync') loadGraphSummary();
+    }
+
+    function fillQuery(q) {
+      document.getElementById('queryInput').value = q;
+      runQuery();
+    }
+
+    function openImg(url) {
+      document.getElementById('modalImgEl').src = url;
+      document.getElementById('imgModal').classList.add('open');
+    }
+
+    function formatAnswerHtml(text) {
+      const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return escaped.replace(/\[(chunk_[a-f0-9]{8,12})\]/g, '<span class="cite-badge">[$1]</span>');
+    }
+
+    async function runQuery() {
+      const q = document.getElementById('queryInput').value.trim();
+      if (!q) return;
+      const btn = document.getElementById('askBtn');
+      btn.disabled = true;
+      btn.textContent = '检索推理中...';
+
+      try {
+        const payload = {
+          query: q,
+          enable_hybrid_bm25: document.getElementById('tgBm25').checked,
+          enable_parent_child: document.getElementById('tgParent').checked,
+          enable_graph_expansion: document.getElementById('tgGraph').checked,
+          enable_rerank: document.getElementById('tgRerank').checked,
+          enable_temporal_decay: document.getElementById('tgTemporal').checked,
+          enable_crag_fallback: document.getElementById('tgCrag').checked,
+          use_cache: document.getElementById('tgCache').checked,
+          skip_llm_generation: document.getElementById('tgSkipLlm').checked,
+          top_k: 5
+        };
+        const res = await fetch('/api/query', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        renderQueryResult(data);
+        loadGraphSummary();
+      } catch (e) {
+        alert('请求失败: ' + e);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '发送检索问答';
+      }
+    }
+
+    function renderQueryResult(data) {
+      document.getElementById('resultContainer').style.display = 'block';
+
+      const badges = [];
+      badges.push(`<span class="badge b-blue">总耗时 ${data.total_elapsed_ms} ms</span>`);
+      badges.push(`<span class="badge b-purple">Top-1 精排置信度 ${data.confidence}</span>`);
+      if (data.cache_hit) badges.push(`<span class="badge b-green">⚡ 缓存命中 (${data.cache_layer})</span>`);
+      if (data.triggered_crag_retry) badges.push(`<span class="badge b-amber">🔄 触发 CRAG 低置信二次改写检索</span>`);
+      if (data.refused) badges.push(`<span class="badge b-red">🛡️ 无答案拒答拦截已生效</span>`);
+      if (data.conflicts && data.conflicts.length > 0) badges.push(`<span class="badge b-amber">⚠️ 检测到 ${data.conflicts.length} 处跨期版本冲突</span>`);
+      document.getElementById('ansMetaBadges').innerHTML = badges.join('');
+
+      // Render Temporal Conflict Cards
+      const cz = document.getElementById('conflictZone');
+      if (data.conflicts && data.conflicts.length > 0) {
+        cz.innerHTML = data.conflicts.map(cf => `
+          <div class="conflict-card">
+            <div class="conflict-header">⚠️ 知识演进与版本冲突预警 — 主题簇: <code>${cf.topic_key}</code>（${cf.conflict_reason}）</div>
+            <div class="conflict-cols">
+              <div class="conf-old">
+                <div style="color:#f87171;font-weight:700;margin-bottom:4px;">❌ 历史旧版：《${cf.older_doc_title}》(${cf.older_date})</div>
+                <div>${cf.older_excerpt}</div>
+              </div>
+              <div class="conf-new">
+                <div style="color:#34d399;font-weight:700;margin-bottom:4px;">✅ 现行新版：《${cf.newer_doc_title}》(${cf.newer_date})</div>
+                <div>${cf.newer_excerpt}</div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        cz.innerHTML = '';
+      }
+
+      document.getElementById('answerText').innerHTML = data.answer
+        ? formatAnswerHtml(data.answer)
+        : '<span style="color:var(--muted)">[已开启仅测检索模式，跳过大模型生成]</span>';
+
+      // Citations
+      document.getElementById('citationsList').innerHTML = (data.citations || []).map(c => `
+        <div class="cite-item ${c.verified_in_answer ? 'verified' : ''}">
+          <div class="cite-top">
+            <span><code>[${c.chunk_id}]</code> 《${c.doc_title}》 <span style="color:var(--muted);font-weight:400;">(${c.created_at} · ${c.modality})</span></span>
+            <span>${c.verified_in_answer ? '<span class="badge b-green">✓ 已核查引用</span>' : ''} <span class="badge b-blue">Score ${c.score}</span></span>
+          </div>
+          <div style="color:#cbd5e1;">${c.excerpt}</div>
+          ${c.image_url ? `<img class="mm-img-preview" src="${c.image_url}" onclick="openImg('${c.image_url}')" title="点击放大查看多模态原图" />` : ''}
+        </div>
+      `).join('');
+
+      // Trace waterfall
+      document.getElementById('traceList').innerHTML = (data.pipeline_trace || []).map(t => `
+        <div class="trace-step">
+          <div>
+            <b>${t.stage}</b>
+            <div style="font-size:11px;color:var(--muted);">${JSON.stringify(t.detail)}</div>
+          </div>
+          <span class="badge b-blue">${t.elapsed_ms} ms</span>
+        </div>
+      `).join('');
+
+      // Candidates X-Ray
+      document.getElementById('candidatesXray').innerHTML = (data.candidates_trace || []).map((c, idx) => {
+        const chBadges = (c.recall_channels || []).map(ch => {
+          const cls = ch === 'graph_1hop' ? 'b-purple' : (ch === 'bm25' ? 'b-amber' : 'b-blue');
+          return `<span class="badge ${cls}">${ch}</span>`;
+        }).join(' ');
+        const pct = Math.min(100, Math.max(6, Math.round(c.final_score * 100)));
+        return `
+          <div class="cand-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>#${idx + 1} 《${c.doc_title}》 <span style="color:var(--muted);">(${c.created_at})</span></b>
+              <span>Final: <b style="color:#34d399;">${c.final_score}</b></span>
+            </div>
+            <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:4px;">
+              <div>${chBadges} ${c.version_status === 'deprecated' ? '<span class="badge b-red">deprecated</span>' : ''}</div>
+              <div style="color:var(--muted);">RRF=${c.rrf_score} | Rerank=${c.rerank_raw_score} | TimeBoost=${c.temporal_boost >= 0 ? '+' : ''}${c.temporal_boost}</div>
+            </div>
+            ${c.graph_via ? `<div style="color:#c084fc;margin-top:4px;">↳ 图谱路径: ${c.graph_via}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadAblation() {
+      const res = await fetch('/api/ablation');
+      const data = await res.json();
+      if (!data.available) return;
+
+      const stages = data.ablation_stages || [];
+      const base = stages[0] || {};
+      const full = stages[stages.length - 1] || {};
+      const e2e = data.e2e_and_cache || {};
+      const idx = data.indexing_benchmark || {};
+
+      document.getElementById('ablationKpis').innerHTML = `
+        <div class="kpi-box">
+          <div class="kpi-sub">检索 Hit@5 提升 (基线 → 完整链路)</div>
+          <div class="kpi-val">${base.hit_at_5}% → ${full.hit_at_5}%</div>
+          <div class="kpi-sub">MRR@5 从 ${base.mrr_at_5} 提升至 ${full.mrr_at_5}</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-sub">[[双链]] 多跳全文档召回率@5</div>
+          <div class="kpi-val">${base.multihop_all_docs_recall_at_5}% → ${full.multihop_all_docs_recall_at_5}%</div>
+          <div class="kpi-sub">1-Hop 双向图谱扩散显著消除跨篇断链</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-sub">RAGAS 忠实度 / 引用核查率</div>
+          <div class="kpi-val">${e2e.ragas_faithfulness_score}</div>
+          <div class="kpi-sub">事实关键词准确率 ${e2e.answer_factual_keyword_accuracy}% · 拒答率 ${full.unanswerable_refusal_acc}%</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-sub">双层 Hash 块级增量同步提速</div>
+          <div class="kpi-val">-${idx.incremental_time_saving_pct}%</div>
+          <div class="kpi-sub">全量 ${Math.round(idx.full_build_ms)}ms vs 增量 ${idx.single_doc_edit_incremental_ms}ms (块复用 ${idx.modified_doc_chunk_reuse_pct}%)</div>
+        </div>
+      `;
+
+      document.querySelector('#ablationTable tbody').innerHTML = stages.map(s => `
+        <tr>
+          <td><b>${s.stage_label}</b></td>
+          <td>${s.hit_at_1}%</td>
+          <td><b style="color:#38bdf8;">${s.hit_at_5}%</b></td>
+          <td>${s.mrr_at_5}</td>
+          <td><b style="color:#c084fc;">${s.multihop_all_docs_recall_at_5}%</b></td>
+          <td>${s.multimodal_hit_at_5}%</td>
+          <td>${s.context_keyword_recall_at_5}%</td>
+          <td><b style="color:#34d399;">${s.temporal_latest_first_rate}%</b></td>
+          <td>${s.unanswerable_refusal_acc}%</td>
+          <td>${s.avg_retrieval_ms} ms</td>
+        </tr>
+      `).join('');
+
+      const cb = e2e.cache_benchmark || {};
+      document.getElementById('cacheBenchCard').innerHTML = `
+        <div class="card-title">⚡ 分层缓存与反向索引失效实测数据</div>
+        <div style="display:flex;flex-wrap:wrap;gap:18px;font-size:13.5px;">
+          <span class="stat-pill">冷启动端到端耗时: <b>${cb.cold_miss_ms} ms</b></span>
+          <span class="stat-pill">L1 精确缓存命中: <b>${cb.l1_exact_hit_ms} ms</b></span>
+          <span class="stat-pill">L2 语义改写命中: <b>${cb.l2_semantic_hit_ms} ms (${cb.l2_layer || ''})</b></span>
+          <span class="stat-pill">单篇微调淘汰缓存 Key 数: <b>${cb.reverse_index_invalidated_keys} 条 (0 脏读)</b></span>
+        </div>
+      `;
+    }
+
+    async function loadGraphSummary() {
+      const res = await fetch('/api/graph');
+      const g = await res.json();
+      document.getElementById('stDocs').textContent = g.total_docs;
+      document.getElementById('stChunks').textContent = g.total_children;
+      document.getElementById('stEdges').textContent = g.total_edges;
+      const cs = g.cache_stats || {};
+      document.getElementById('stCache').textContent = (cs.exact_hits || 0) + (cs.semantic_hits || 0);
+
+      // Populate select for live hot-sync
+      const sel = document.getElementById('editDocSelect');
+      if (sel && sel.options.length === 0) {
+        (g.nodes || []).filter(n => n.doc_type === 'markdown').forEach(n => {
+          const opt = document.createElement('option');
+          opt.value = n.source_path.replace('notes/', '');
+          opt.textContent = `${n.title} (${n.created_at} · ${n.version_status})`;
+          sel.appendChild(opt);
+        });
+      }
+
+      // Image triage funnel
+      const rs = g.image_route_stats || {};
+      const filtered = (rs.filtered_small || 0) + (rs.filtered_aspect || 0);
+      document.getElementById('imageTriageStats').innerHTML = `
+        <div style="display:grid;gap:10px;font-size:13px;">
+          <div class="toggle-row"><span>🚫 尺寸/宽高比拦截无效小图与横幅 (0 Token)</span><b style="color:#f87171;">${filtered} 张</b></div>
+          <div class="toggle-row"><span>🖥️ 高密度终端报错/配置截图 → 本地 RapidOCR</span><b style="color:#38bdf8;">${rs.ocr_text || 0} 张</b></div>
+          <div class="toggle-row"><span>📊 架构流程图与对比柱状图 → VLM 图表语义合成</span><b style="color:#34d399;">${rs.vlm_chart || 0} 张</b></div>
+        </div>
+      `;
+
+      document.getElementById('docInventory').innerHTML = (g.nodes || []).map(n => `
+        <div class="trace-step">
+          <span>${n.doc_type === 'pdf' ? '📕' : '📝'} ${n.title}</span>
+          <span class="badge ${n.version_status === 'deprecated' ? 'b-red' : 'b-green'}">${n.created_at}</span>
+        </div>
+      `).join('');
+
+      renderSvgGraph(g.nodes || [], g.links || []);
+    }
+
+    function renderSvgGraph(nodes, links) {
+      const svg = document.getElementById('graphSvg');
+      if (!svg || !nodes.length) return;
+      const cx = 410, cy = 270, rx = 310, ry = 210;
+      const pos = {};
+      nodes.forEach((n, i) => {
+        const ang = (2 * Math.PI * i) / nodes.length;
+        const ring = (i % 2 === 0) ? 1.0 : 0.68;
+        pos[n.doc_id] = {
+          x: cx + rx * ring * Math.cos(ang),
+          y: cy + ry * ring * Math.sin(ang),
+          node: n
+        };
+      });
+
+      let html = '';
+      links.forEach(l => {
+        const s = pos[l.source], t = pos[l.target];
+        if (!s || !t) return;
+        const col = l.type === 'superseded_by' ? '#f59e0b' : '#3b82f6';
+        html += `<line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="${col}" stroke-opacity="0.55" stroke-width="1.6" />`;
+      });
+
+      Object.values(pos).forEach(p => {
+        const n = p.node;
+        const fill = n.doc_type === 'pdf' ? '#a855f7' : (n.version_status === 'deprecated' ? '#ef4444' : '#10b981');
+        const shortTitle = n.title.length > 12 ? n.title.slice(0, 12) + '..' : n.title;
+        html += `
+          <g>
+            <circle cx="${p.x}" cy="${p.y}" r="8" fill="${fill}" stroke="#0f172a" stroke-width="2" />
+            <text x="${p.x}" y="${p.y + 19}" fill="#cbd5e1" font-size="10.5" text-anchor="middle">${shortTitle}</text>
+          </g>
+        `;
+      });
+      svg.innerHTML = html;
+    }
+
+    async function triggerHotEdit() {
+      const filename = document.getElementById('editDocSelect').value;
+      const append_note = document.getElementById('editAppendText').value;
+      const box = document.getElementById('syncReportBox');
+      box.style.display = 'block';
+      box.textContent = '正在计算文件级与块级 SHA-256 差集并增量更新 Qdrant...';
+      const res = await fetch('/api/demo_hot_edit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({filename, append_note})
+      });
+      const data = await res.json();
+      box.textContent = JSON.stringify(data, null, 2);
+      loadGraphSummary();
+    }
+
+    async function triggerScanOnly() {
+      const box = document.getElementById('syncReportBox');
+      box.style.display = 'block';
+      box.textContent = '正在扫描全量目录 file_hash...';
+      const res = await fetch('/api/sync', {method: 'POST'});
+      const data = await res.json();
+      box.textContent = JSON.stringify(data, null, 2);
+    }
+
+    document.getElementById('queryInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') runQuery();
+    });
+    loadGraphSummary();
+  </script>
+</body>
+</html>

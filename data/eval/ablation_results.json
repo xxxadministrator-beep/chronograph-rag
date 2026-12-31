@@ -1,0 +1,188 @@
+{
+  "generated_at": "2026-12-31 00:19:05",
+  "hardware_and_models": {
+    "embedding": "BAAI/BGE-M3 (1024d via Ollama Intel Arc Vulkan GPU)",
+    "reranker": "onnx_bge_reranker_base",
+    "ocr": "RapidOCR (PaddleOCR v4 ONNX)",
+    "llm_vlm": "Qwen3-8B (Vulkan iGPU 8.8GiB) + Spatial-Visual Chart Synthesizer",
+    "vector_db": "Qdrant Local Persistent + Jieba BM25 + SQLite Graph"
+  },
+  "indexing_benchmark": {
+    "total_docs": 26,
+    "total_parents": 34,
+    "total_children": 66,
+    "total_wikilink_edges": 27,
+    "images_filtered": 2,
+    "images_ocr": 3,
+    "images_vlm": 4,
+    "full_build_ms": 185521.94,
+    "noop_rescan_ms": 57.05,
+    "single_doc_edit_incremental_ms": 2676.01,
+    "incremental_time_saving_pct": 98.6,
+    "modified_doc_chunk_reuse_pct": 66.7
+  },
+  "ablation_stages": [
+    {
+      "stage_id": "S1_Dense_Baseline",
+      "stage_label": "基线：纯稠密向量 (BGE-M3) + 子块平铺",
+      "hit_at_1": 83.82,
+      "hit_at_3": 100.0,
+      "hit_at_5": 100.0,
+      "mrr_at_5": 0.9142,
+      "context_keyword_recall_at_5": 72.11,
+      "multihop_all_docs_recall_at_5": 87.5,
+      "multimodal_hit_at_5": 100.0,
+      "temporal_latest_first_rate": 21.43,
+      "conflict_alert_rate": 0.0,
+      "unanswerable_refusal_acc": 0.0,
+      "false_refusal_rate": 0.0,
+      "avg_retrieval_ms": 265.71
+    },
+    {
+      "stage_id": "S2_Hybrid_BM25",
+      "stage_label": "+ BM25 稀疏混合检索 (RRF 粗排)",
+      "hit_at_1": 83.82,
+      "hit_at_3": 100.0,
+      "hit_at_5": 100.0,
+      "mrr_at_5": 0.9142,
+      "context_keyword_recall_at_5": 72.11,
+      "multihop_all_docs_recall_at_5": 87.5,
+      "multimodal_hit_at_5": 100.0,
+      "temporal_latest_first_rate": 21.43,
+      "conflict_alert_rate": 0.0,
+      "unanswerable_refusal_acc": 0.0,
+      "false_refusal_rate": 0.0,
+      "avg_retrieval_ms": 13.82
+    },
+    {
+      "stage_id": "S3_Parent_Child",
+      "stage_label": "+ 标题树父子块上下文还原 (Parent-Child)",
+      "hit_at_1": 83.82,
+      "hit_at_3": 100.0,
+      "hit_at_5": 100.0,
+      "mrr_at_5": 0.9142,
+      "context_keyword_recall_at_5": 97.28,
+      "multihop_all_docs_recall_at_5": 93.75,
+      "multimodal_hit_at_5": 100.0,
+      "temporal_latest_first_rate": 21.43,
+      "conflict_alert_rate": 0.0,
+      "unanswerable_refusal_acc": 0.0,
+      "false_refusal_rate": 0.0,
+      "avg_retrieval_ms": 13.74
+    },
+    {
+      "stage_id": "S4_WikiLink_Graph_1Hop",
+      "stage_label": "+ 双向 [[双链]] 1-Hop 图谱扩散召回",
+      "hit_at_1": 69.12,
+      "hit_at_3": 98.53,
+      "hit_at_5": 100.0,
+      "mrr_at_5": 0.8321,
+      "context_keyword_recall_at_5": 96.6,
+      "multihop_all_docs_recall_at_5": 93.75,
+      "multimodal_hit_at_5": 100.0,
+      "temporal_latest_first_rate": 21.43,
+      "conflict_alert_rate": 0.0,
+      "unanswerable_refusal_acc": 0.0,
+      "false_refusal_rate": 0.0,
+      "avg_retrieval_ms": 16.0
+    },
+    {
+      "stage_id": "S5_CrossEncoder_Rerank",
+      "stage_label": "+ ONNX Cross-Encoder (BGE-Reranker) 精排",
+      "hit_at_1": 89.71,
+      "hit_at_3": 100.0,
+      "hit_at_5": 100.0,
+      "mrr_at_5": 0.9485,
+      "context_keyword_recall_at_5": 97.28,
+      "multihop_all_docs_recall_at_5": 100.0,
+      "multimodal_hit_at_5": 100.0,
+      "temporal_latest_first_rate": 50.0,
+      "conflict_alert_rate": 0.0,
+      "unanswerable_refusal_acc": 0.0,
+      "false_refusal_rate": 0.0,
+      "avg_retrieval_ms": 701.42
+    },
+    {
+      "stage_id": "S6_Full_ChronoGraph",
+      "stage_label": "+ 时序衰减冲突消解 & CRAG 二次检索/拒答 (完整系统)",
+      "hit_at_1": 98.53,
+      "hit_at_3": 100.0,
+      "hit_at_5": 100.0,
+      "mrr_at_5": 0.9926,
+      "context_keyword_recall_at_5": 97.28,
+      "multihop_all_docs_recall_at_5": 100.0,
+      "multimodal_hit_at_5": 100.0,
+      "temporal_latest_first_rate": 92.86,
+      "conflict_alert_rate": 100.0,
+      "unanswerable_refusal_acc": 100.0,
+      "false_refusal_rate": 0.0,
+      "avg_retrieval_ms": 1686.34
+    }
+  ],
+  "e2e_and_cache": {
+    "evaluated_items": 20,
+    "answer_factual_keyword_accuracy": 96.97,
+    "citation_verification_rate": 100.0,
+    "ragas_faithfulness_score": 1.0,
+    "e2e_refusal_accuracy": 100.0,
+    "avg_e2e_latency_ms": 23990.6,
+    "cache_benchmark": {
+      "cold_miss_ms": 11971.03,
+      "l1_exact_hit_ms": 5.62,
+      "l1_hit_verified": true,
+      "l2_semantic_hit_ms": 4701.43,
+      "l2_layer": "L2_Semantic_Vector(sim=0.988)",
+      "incremental_edit_sync_ms": 2676.01,
+      "incremental_reused_chunks": 2,
+      "incremental_recomputed_chunks": 1,
+      "reverse_index_invalidated_keys": 1
+    },
+    "sample_outputs": [
+      {
+        "id": "SH-01",
+        "category": "single_hop",
+        "query": "Qdrant 中 BGE-M3 稠密向量的 HNSW 索引构图参数 ef_construct 和 m 分别设为了多少？",
+        "answer_preview": "在 Qdrant 中，BGE-M3 稠密向量的 HNSW 索引构图参数 `ef_construct` 和 `m` 分别设为 `192` 和 `24` [chunk_cc279a33d7]。",
+        "confidence": 0.9951,
+        "conflicts": 2,
+        "elapsed_ms": 18027.28
+      },
+      {
+        "id": "SH-02",
+        "category": "single_hop",
+        "query": "新版网关自适应过载保护的 CPU 水位阈值 cpu_load_threshold 和熔断冷却窗口是多少？",
+        "answer_preview": "新版网关自适应过载保护的 CPU 水位阈值设定为 `cpu_load_threshold = 0.82`，触发熔断冷却窗口为 `cooldown_window = 15s` [chunk_72e5808917]。",
+        "confidence": 0.9985,
+        "conflicts": 2,
+        "elapsed_ms": 22540.53
+      },
+      {
+        "id": "SH-03",
+        "category": "single_hop",
+        "query": "网关本地节点每次向控制面批量申请多少个令牌配额（batch_tokens）？",
+        "answer_preview": "网关本地节点每次向控制面批量申请 `batch_tokens = 500` 个令牌配额 [chunk_1394fc66b1]。",
+        "confidence": 0.9998,
+        "conflicts": 1,
+        "elapsed_ms": 17145.92
+      },
+      {
+        "id": "SH-04",
+        "category": "single_hop",
+        "query": "开启 FP8 KV Cache 量化时使用的具体启动参数名是什么，PPL 困惑度损失是多少？",
+        "answer_preview": "开启 FP8 KV Cache 量化时使用的具体启动参数名为 `--kv-cache-dtype fp8_e4m3`，PPL 困惑度损失小于 `0.03` [chunk_eafbd01b49]。",
+        "confidence": 0.992,
+        "conflicts": 2,
+        "elapsed_ms": 28791.89
+      },
+      {
+        "id": "MH-01",
+        "category": "multi_hop",
+        "query": "网关切换为本地预扣 batch_tokens=500 的双层自适应限流架构后，在关联的集群实测中稳定峰值吞吐量和异常错误率是多少？",
+        "answer_preview": "网关切换为本地预扣 `batch_tokens = 500` 的双层自适应限流架构后，在关联的集群实测中稳定峰值吞吐量达到 **48500 QPS**，异常错误率仅为 **0.012%** [chunk_126fb3fa09]。",
+        "confidence": 0.8896,
+        "conflicts": 1,
+        "elapsed_ms": 20471.27
+      }
+    ]
+  }
+}
