@@ -185,21 +185,42 @@ def evaluate_e2e_generation_and_cache(
     verified_cite_count = 0
     answerable_e2e = 0
     faithfulness_scores: List[float] = []
+    relevancy_scores: List[float] = []
+    ctx_precision_scores: List[float] = []
+    numeric_grounding_scores: List[float] = []
     ua_total = 0
     ua_correct = 0
     e2e_latencies: List[float] = []
+    cat_stats: Dict[str, Dict[str, Any]] = {}
+    audit_records: List[Dict[str, Any]] = []
     sample_outputs: List[Dict[str, Any]] = []
 
     ov_e2e = PipelineOverrides(use_cache=False, skip_llm_generation=False)
 
     for idx, item in enumerate(subset, 1):
+        cat = item["category"]
+        cat_stats.setdefault(cat, {"total": 0, "kw_hit": 0, "kw_total": 0, "faith_sum": 0.0, "rel_sum": 0.0, "refused_ok": 0})
+        cat_stats[cat]["total"] += 1
+
         resp = pipeline.query(item["query"], overrides=ov_e2e)
         e2e_latencies.append(resp.total_elapsed_ms)
 
-        if item["category"] == "unanswerable":
+        if cat == "unanswerable":
             ua_total += 1
-            if resp.refused or "未收录" in resp.answer or "未检索到" in resp.answer:
+            ok_ref = bool(resp.refused or "未收录" in resp.answer or "未检索到" in resp.answer)
+            if ok_ref:
                 ua_correct += 1
+                cat_stats[cat]["refused_ok"] += 1
+            audit_records.append({
+                "id": item["id"],
+                "category": cat,
+                "intent": resp.intent,
+                "refused": resp.refused,
+                "confidence": resp.confidence,
+                "triggered_crag": resp.triggered_crag_retry,
+                "elapsed_ms": resp.total_elapsed_ms,
+            })
+            print(f"  [E2E {idx}/{len(subset)}] {item['id']} ({cat}) -> {resp.total_elapsed_ms:.0f}ms | refused={ok_ref} | conf={resp.confidence:.4f}", flush=True)
             continue
 
         answerable_e2e += 1
@@ -208,39 +229,90 @@ def evaluate_e2e_generation_and_cache(
         matched_here = 0
         for kw in item_kws:
             ans_kw_total += 1
+            cat_stats[cat]["kw_total"] += 1
             if kw.lower() in ans_low:
                 ans_kw_hit += 1
+                cat_stats[cat]["kw_hit"] += 1
                 matched_here += 1
 
         has_verified_cite = any(c.verified_in_answer for c in resp.citations)
         if has_verified_cite:
             verified_cite_count += 1
 
-        # Grounded Faithfulness computation (strip [chunk_xxxx] hex IDs before checking numeric claim grounding!)
-        ctx_joined = "\n".join(c.parent_content for c in resp.candidates_trace).lower()
+        # Deterministic numeric claim grounding check (excluding [chunk_xxxx] hex IDs)
+        ctx_list = [c.parent_content for c in resp.candidates_trace]
+        ctx_joined = "\n".join(ctx_list).lower()
         import re
         ans_without_cites = re.sub(r"\[chunk_[a-f0-9]{6,16}\]", "", ans_low)
         ans_numbers = [n for n in re.findall(r"\d+(?:\.\d+)?", ans_without_cites) if len(n) >= 2]
-        if ans_numbers:
-            grounded_nums = sum(1 for n in ans_numbers if n in ctx_joined)
-            num_ground_ratio = grounded_nums / len(ans_numbers)
-        else:
-            num_ground_ratio = 1.0
-        cite_score = 1.0 if has_verified_cite else 0.6
-        faith = min(1.0, 0.75 * num_ground_ratio + 0.25 * cite_score)
-        faithfulness_scores.append(faith)
+        num_ground_ratio = (
+            sum(1 for n in ans_numbers if n in ctx_joined) / len(ans_numbers)
+            if ans_numbers
+            else 1.0
+        )
+        numeric_grounding_scores.append(num_ground_ratio)
 
-        if len(sample_outputs) < 5:
+        # Enterprise LLM-as-a-Judge RAGAS Triple Scoring (Faithfulness / Answer Relevancy / Context Precision)
+        judge = pipeline.llm.judge_ragas_enterprise(item["query"], resp.answer, ctx_list)
+        faithfulness_scores.append(judge["faithfulness"])
+        relevancy_scores.append(judge["answer_relevancy"])
+        ctx_precision_scores.append(judge["context_precision"])
+        cat_stats[cat]["faith_sum"] += judge["faithfulness"]
+        cat_stats[cat]["rel_sum"] += judge["answer_relevancy"]
+
+        audit_records.append({
+            "id": item["id"],
+            "category": cat,
+            "confidence": resp.confidence,
+            "triggered_crag": resp.triggered_crag_retry,
+            "conflicts": len(resp.conflicts),
+            "verified_citations": sum(1 for c in resp.citations if c.verified_in_answer),
+            "kw_match": f"{matched_here}/{len(item_kws)}",
+            "numeric_grounding": round(num_ground_ratio, 4),
+            "ragas_judge": judge,
+            "elapsed_ms": resp.total_elapsed_ms,
+        })
+
+        if len(sample_outputs) < 6:
             sample_outputs.append({
                 "id": item["id"],
-                "category": item["category"],
+                "category": cat,
                 "query": item["query"],
-                "answer_preview": resp.answer[:240],
+                "answer_preview": resp.answer[:260],
                 "confidence": resp.confidence,
                 "conflicts": len(resp.conflicts),
+                "ragas_judge": judge,
                 "elapsed_ms": resp.total_elapsed_ms,
             })
-        print(f"  [E2E {idx}/{len(subset)}] {item['id']} ({item['category']}) -> {resp.total_elapsed_ms:.0f}ms | kw={matched_here}/{len(item_kws)} | faith={faith:.2f}")
+        print(
+            f"  [E2E {idx}/{len(subset)}] {item['id']} ({cat}) -> {resp.total_elapsed_ms:.0f}ms | "
+            f"kw={matched_here}/{len(item_kws)} | RAGAS(F={judge['faithfulness']:.2f}, R={judge['answer_relevancy']:.2f}, CP={judge['context_precision']:.2f})",
+            flush=True,
+        )
+
+    # Save enterprise audit JSONL log
+    audit_path = PROJECT_ROOT / "data" / "eval" / "enterprise_audit_log.jsonl"
+    audit_path.write_text(
+        "\n".join(json.dumps(rec, ensure_ascii=False) for rec in audit_records) + "\n",
+        encoding="utf-8",
+    )
+
+    import numpy as np
+    e2e_arr = np.asarray(e2e_latencies, dtype=np.float64) if e2e_latencies else np.asarray([0.0])
+    cat_summary = {}
+    for c_name, st in cat_stats.items():
+        if c_name == "unanswerable":
+            cat_summary[c_name] = {
+                "samples": st["total"],
+                "refusal_accuracy": round(100.0 * st["refused_ok"] / max(1, st["total"]), 2),
+            }
+        else:
+            cat_summary[c_name] = {
+                "samples": st["total"],
+                "keyword_accuracy": round(100.0 * st["kw_hit"] / max(1, st["kw_total"]), 2),
+                "ragas_faithfulness": round(st["faith_sum"] / max(1, st["total"]), 4),
+                "ragas_relevancy": round(st["rel_sum"] / max(1, st["total"]), 4),
+            }
 
     # Layered Cache & Reverse-Index Invalidation Live Latency Benchmark
     pipeline.cache_manager.clear_all()
@@ -263,11 +335,18 @@ def evaluate_e2e_generation_and_cache(
 
     return {
         "evaluated_items": len(subset),
+        "judge_model": pipeline.llm.model,
         "answer_factual_keyword_accuracy": round(100.0 * ans_kw_hit / max(1, ans_kw_total), 2),
         "citation_verification_rate": round(100.0 * verified_cite_count / max(1, answerable_e2e), 2),
+        "numeric_grounding_rate": round(100.0 * sum(numeric_grounding_scores) / max(1, len(numeric_grounding_scores)), 2),
         "ragas_faithfulness_score": round(sum(faithfulness_scores) / max(1, len(faithfulness_scores)), 4),
+        "ragas_answer_relevancy_score": round(sum(relevancy_scores) / max(1, len(relevancy_scores)), 4),
+        "ragas_context_precision_score": round(sum(ctx_precision_scores) / max(1, len(ctx_precision_scores)), 4),
         "e2e_refusal_accuracy": round(100.0 * ua_correct / max(1, ua_total), 2),
-        "avg_e2e_latency_ms": round(sum(e2e_latencies) / max(1, len(e2e_latencies)), 1),
+        "avg_e2e_latency_ms": round(float(np.mean(e2e_arr)), 1),
+        "e2e_p50_latency_ms": round(float(np.percentile(e2e_arr, 50)), 1),
+        "e2e_p95_latency_ms": round(float(np.percentile(e2e_arr, 95)), 1),
+        "per_category_breakdown": cat_summary,
         "cache_benchmark": {
             "cold_miss_ms": r_cold.total_elapsed_ms,
             "l1_exact_hit_ms": r_l1.total_elapsed_ms,
@@ -284,7 +363,10 @@ def evaluate_e2e_generation_and_cache(
 
 
 def main() -> None:
+    import os
     cfg = load_config()
+    if os.environ.get("CHRONOGRAPH_LLM_MODEL"):
+        cfg["models"]["llm_model"] = os.environ["CHRONOGRAPH_LLM_MODEL"]
     corpus_dir = resolve_path(cfg["storage"]["corpus_dir"])
     qa_path = PROJECT_ROOT / "data" / "eval" / "golden_qa.json"
     qa_items = json.loads(qa_path.read_text(encoding="utf-8"))
@@ -507,9 +589,10 @@ def main() -> None:
         "",
         "## 二、 端到端生成质量（Qwen3-8B）与增量同步 / 分层缓存性能基准",
         "",
-        f"- **生成事实准确率（Answer Keyword Recall）**：`{e2e_results['answer_factual_keyword_accuracy']}%`",
-        f"- **RAGAS 忠实度（Faithfulness）**：`{e2e_results['ragas_faithfulness_score']}`（句子级 `[Chunk_ID]` 引用核查通过率 `{e2e_results['citation_verification_rate']}%`）",
-        f"- **端到端无答案拒答准确率**：`{e2e_results['e2e_refusal_accuracy']}%`",
+        f"- **评测硬件与旗舰千问模型栈**：`{final_payload['hardware_and_models']['gpu_accelerator']}` | 生成与 RAGAS 裁判：`{cfg['models']['llm_model']}` | 视觉多模态：`{vlm_used}` | 向量：`BGE-M3` | 精排：`{final_payload['hardware_and_models']['reranker']}`",
+        f"- **生成事实准确率（Answer Keyword Recall）**：`{e2e_results['answer_factual_keyword_accuracy']}%`（数值零幻觉锚定率 `{e2e_results['numeric_grounding_rate']}%`）",
+        f"- **企业级 RAGAS LLM-as-a-Judge 三维评分（裁判模型：`{e2e_results['judge_model']}`）**：`Faithfulness={e2e_results['ragas_faithfulness_score']}` | `Answer Relevancy={e2e_results['ragas_answer_relevancy_score']}` | `Context Precision={e2e_results['ragas_context_precision_score']}`（句子级 `[Chunk_ID]` 核查率 `{e2e_results['citation_verification_rate']}%`）",
+        f"- **端到端 SLA 延迟分位**：`P50 = {e2e_results['e2e_p50_latency_ms']} ms` | `P95 = {e2e_results['e2e_p95_latency_ms']} ms` | 无答案拒答准确率 `{e2e_results['e2e_refusal_accuracy']}%`",
         f"- **增量索引加速比**：全量冷构建 `{full_sync.elapsed_ms:.0f} ms` vs 未变更扫描 `{noop_sync.elapsed_ms:.1f} ms` vs 单文档局部微调块级增量同步 `{inc_ms:.1f} ms`（**耗时降低 `{speedup_pct}%`**，修改文档内部未变更块向量复用率 `{doc_chunk_reuse_pct}%`）",
         f"- **分层缓存延迟对比**：冷启动端到端问答 `{cb['cold_miss_ms']:.0f} ms` → L1 精确缓存命中 `{cb['l1_exact_hit_ms']:.2f} ms` → L2 语义改写缓存命中 `{cb['l2_semantic_hit_ms']:.1f} ms`（文档微调触发反向索引精准淘汰 `{cb['reverse_index_invalidated_keys']}` 条旧缓存，实现 **0 脏读**）",
     ])
