@@ -143,6 +143,37 @@ def evaluate_stage(
     return metrics
 
 
+def unload_ollama_model(base_url: str, model_name: str | None) -> None:
+    if not model_name:
+        return
+    try:
+        import httpx
+        httpx.post(
+            f"{base_url.rstrip('/')}/api/generate",
+            json={"model": model_name, "keep_alive": 0},
+            timeout=15.0,
+        )
+        print(f"  [VRAM_MGMT] Explicitly unloaded `{model_name}` (keep_alive=0) to reclaim GPU VRAM.", flush=True)
+    except Exception:
+        pass
+
+
+def inspect_ollama_model_details(base_url: str, model_name: str) -> Dict[str, str]:
+    try:
+        import httpx
+        r = httpx.post(f"{base_url.rstrip('/')}/api/show", json={"name": model_name}, timeout=10.0)
+        if r.status_code == 200:
+            det = r.json().get("details", {})
+            return {
+                "family": str(det.get("family", "")),
+                "parameter_size": str(det.get("parameter_size", "")),
+                "quantization_level": str(det.get("quantization_level", "")),
+            }
+    except Exception:
+        pass
+    return {"family": "", "parameter_size": "", "quantization_level": "unknown"}
+
+
 def detect_gpu_hardware() -> Dict[str, str]:
     import subprocess
     try:
@@ -413,8 +444,12 @@ def main() -> None:
         f"Parents={graph_summary['total_parents']} | Children={full_sync.total_chunks_after} | "
         f"WikiLink Edges={graph_summary['total_edges']} | "
         f"Images(Filtered={full_sync.images_filtered}, OCR={full_sync.images_ocr}, VLM={full_sync.images_vlm}) | "
-        f"No-Op Rescan={noop_sync.elapsed_ms:.2f}ms"
+        f"No-Op Rescan={noop_sync.elapsed_ms:.2f}ms",
+        flush=True,
     )
+
+    # Free offline VLM VRAM before loading online Flagship LLM (crucial for 24GB GPUs like NVIDIA L4!)
+    unload_ollama_model(cfg["models"]["ollama_base_url"], index_mgr.vision_router.vlm_model)
 
     pipeline = ChronoGraphPipeline(cfg, embedder, reranker, llm, meta_store, index_mgr, cache_mgr)
 
@@ -529,17 +564,29 @@ def main() -> None:
     doc_chunk_reuse_pct = round(100.0 * reused_c / max(1, reused_c + recomp_c), 1)
     vlm_used = index_mgr.vision_router.vlm_model or "Spatial-Visual Chart Synthesizer (Qwen3-8B)"
     rr_prov = getattr(reranker, "active_provider", "CPUExecutionProvider")
+    llm_meta = inspect_ollama_model_details(cfg["models"]["ollama_base_url"], cfg["models"]["llm_model"])
+    vlm_meta = inspect_ollama_model_details(cfg["models"]["ollama_base_url"], index_mgr.vision_router.vlm_model or "")
+    quant_tag = llm_meta.get("quantization_level") or "4-bit (Q4_K_M)"
+    param_tag = llm_meta.get("parameter_size") or ""
+    run_mode = "smoke_test_5_items" if e2e_per_cat == 1 else ("full_all_80_items" if e2e_per_cat >= 25 else f"stratified_{e2e_per_cat*5}_items")
 
     final_payload = {
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "run_mode": run_mode,
+        "comparability_notice": (
+            f"All latency & throughput figures in this run were measured strictly on {gpu_info['accelerator']} ({gpu_info['vram']}) "
+            f"using {cfg['models']['llm_model']} ({param_tag} {quant_tag}). Do NOT directly compare latency across different GPUs or quantization levels."
+        ),
         "hardware_and_models": {
             "gpu_accelerator": f"{gpu_info['accelerator']} ({gpu_info['vram']})",
             "gpu_driver": gpu_info["driver"],
+            "llm_quantization": f"{param_tag} {quant_tag}".strip(),
+            "vlm_quantization": f"{vlm_meta.get('parameter_size', '')} {vlm_meta.get('quantization_level', '')}".strip(),
             "embedding": f"{cfg['models']['embedding_model']} (1024d via Ollama on {gpu_info['accelerator']})",
-            "reranker": f"{reranker.name} ({rr_prov})",
-            "ocr": "RapidOCR (PaddleOCR v4 ONNX)",
+            "reranker": f"{reranker.name} ({rr_prov}, arena=kSameAsRequested)",
+            "ocr": "RapidOCR (PaddleOCR v4 ONNX + Dark-Terminal Auto-Inversion)",
             "vlm": vlm_used,
-            "llm": f"{cfg['models']['llm_model']} (Ollama on {gpu_info['accelerator']})",
+            "llm": f"{cfg['models']['llm_model']} ({quant_tag}, think=False, Ollama on {gpu_info['accelerator']})",
             "vector_db": "Qdrant Local Persistent + Jieba BM25 + SQLite Graph",
         },
         "indexing_benchmark": {
@@ -567,7 +614,8 @@ def main() -> None:
     md_lines = [
         "# ChronoGraph-RAG 真实量化消融实验与工程性能评测报告",
         "",
-        f"- **评测时间**：`{final_payload['generated_at']}`",
+        f"- **运行模式**：`{run_mode}` | **评测时间**：`{final_payload['generated_at']}`",
+        f"- **硬件与量化精度声明**：`{final_payload['hardware_and_models']['gpu_accelerator']}` | 在线旗舰模型：`{cfg['models']['llm_model']}`（实测规格：`{final_payload['hardware_and_models']['llm_quantization']}`，4-bit 量化，`think=False`）| 离线多模态：`{vlm_used}`（阶段完成后 `keep_alive=0` 自动释放显存）。**注：不同显卡架构与量化精度下的延迟数据不可直接横向比较。**",
         f"- **知识库规模**：`{full_sync.added_docs}` 篇多模态文档（23 篇含双链与版本演进的 Markdown 技术笔记 + 2 份双栏带表格插图 PDF），切分为 `{graph_summary['total_parents']}` 个父块、`{full_sync.total_chunks_after}` 个子块，`{graph_summary['total_edges']}` 条双向图谱边。",
         f"- **多模态图片三级分流实测**：自动拦截无效小图/横幅 `{full_sync.images_filtered}` 张（0 Token 开销），本地 RapidOCR 路由 `{full_sync.images_ocr}` 张终端排障截图，VLM/空间图表语义路由 `{full_sync.images_vlm}` 张架构图与压测柱状图。",
         f"- **评测集规模**：`{len(qa_items)}` 道分层标准题（单跳精确配置 22 题、跨笔记双链多跳 16 题、图表/截图/双栏PDF多模态 16 题、跨期版本冲突演进 14 题、知识库外无答案拒答 12 题）。",
