@@ -1,0 +1,414 @@
+{
+  "generated_at": "2026-12-31 19:33:44",
+  "hardware": {
+    "accelerator": "NVIDIA L4 (23034 MiB)",
+    "gpu_name": "NVIDIA L4",
+    "vram_mb": 23034,
+    "driver": "580.82.07"
+  },
+  "experiment_config": {
+    "candidate_models": [
+      "qwen3:8b",
+      "gemma3:12b",
+      "qwen3:14b",
+      "qwen3.8:27b"
+    ],
+    "fixed_judge_model": "qwen3.8:27b",
+    "fixed_judge_info": {
+      "model": "qwen3.8:27b",
+      "family": "qwen35",
+      "parameter_size": "27.3B",
+      "quantization_level": "Q4_K_M",
+      "size_gb": 16.52
+    },
+    "items_per_run": 15,
+    "items_per_category": 3,
+    "runs_per_model": 3,
+    "total_e2e_evaluations": 180,
+    "cache_enabled": false,
+    "vram_isolation": "explicit keep_alive=0 between models + 1 warmup call per model"
+  },
+  "comparability_notice": "All 4 candidate models were evaluated sequentially on the SAME physical GPU (NVIDIA L4 (23034 MiB)) and SAME frozen multimodal index across 3 repeated runs, graded by the SAME fixed judge (qwen3.8:27b). Latencies are directly comparable within this matrix on NVIDIA L4, and must NOT be compared across different GPUs.",
+  "models": [
+    {
+      "model_info": {
+        "model": "qwen3:8b",
+        "family": "qwen3",
+        "parameter_size": "8.2B",
+        "quantization_level": "Q4_K_M",
+        "size_gb": 4.87
+      },
+      "aggregate": {
+        "keyword_accuracy_pct": {
+          "mean": 93.33,
+          "std": 2.31
+        },
+        "citation_verification_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "numeric_grounding_pct": {
+          "mean": 99.36,
+          "std": 1.11
+        },
+        "refusal_accuracy_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "ragas_faithfulness": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "ragas_relevancy": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "ragas_context_precision": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "avg_e2e_ms": {
+          "mean": 3046.5,
+          "std": 876.9
+        },
+        "p50_e2e_ms": 2448.3,
+        "p95_e2e_ms": 7547.0,
+        "answerable_avg_e2e_ms": 3423.8,
+        "avg_gen_ms": 2543.2
+      },
+      "per_category_mean_pct": {
+        "single_hop": 100.0,
+        "multi_hop": 83.33,
+        "multimodal": 100.0,
+        "temporal_conflict": 91.67,
+        "unanswerable": 100.0
+      },
+      "per_run": [
+        {
+          "run": 1,
+          "keyword_accuracy_pct": 96.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 98.08,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 1.0,
+          "ragas_context_precision": 1.0,
+          "avg_e2e_ms": 4058.9,
+          "p50_e2e_ms": 2845.9,
+          "p95_e2e_ms": 10268.9
+        },
+        {
+          "run": 2,
+          "keyword_accuracy_pct": 92.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 100.0,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 1.0,
+          "ragas_context_precision": 1.0,
+          "avg_e2e_ms": 2556.5,
+          "p50_e2e_ms": 2186.4,
+          "p95_e2e_ms": 4538.9
+        },
+        {
+          "run": 3,
+          "keyword_accuracy_pct": 92.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 100.0,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 1.0,
+          "ragas_context_precision": 1.0,
+          "avg_e2e_ms": 2524.1,
+          "p50_e2e_ms": 2197.5,
+          "p95_e2e_ms": 4545.4
+        }
+      ]
+    },
+    {
+      "model_info": {
+        "model": "gemma3:12b",
+        "family": "gemma3",
+        "parameter_size": "11.8B",
+        "quantization_level": "Q4_K_M",
+        "size_gb": 7.6
+      },
+      "aggregate": {
+        "keyword_accuracy_pct": {
+          "mean": 92.0,
+          "std": 0.0
+        },
+        "citation_verification_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "numeric_grounding_pct": {
+          "mean": 98.15,
+          "std": 1.61
+        },
+        "refusal_accuracy_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "ragas_faithfulness": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "ragas_relevancy": {
+          "mean": 0.9917,
+          "std": 0.0
+        },
+        "ragas_context_precision": {
+          "mean": 0.9833,
+          "std": 0.0
+        },
+        "avg_e2e_ms": {
+          "mean": 6000.0,
+          "std": 123.4
+        },
+        "p50_e2e_ms": 6773.3,
+        "p95_e2e_ms": 10200.5,
+        "answerable_avg_e2e_ms": 6891.2,
+        "avg_gen_ms": 6392.7
+      },
+      "per_category_mean_pct": {
+        "single_hop": 100.0,
+        "multi_hop": 83.33,
+        "multimodal": 100.0,
+        "temporal_conflict": 87.5,
+        "unanswerable": 100.0
+      },
+      "per_run": [
+        {
+          "run": 1,
+          "keyword_accuracy_pct": 92.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 100.0,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 0.9917,
+          "ragas_context_precision": 0.9833,
+          "avg_e2e_ms": 5997.0,
+          "p50_e2e_ms": 6563.4,
+          "p95_e2e_ms": 9073.0
+        },
+        {
+          "run": 2,
+          "keyword_accuracy_pct": 92.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 97.22,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 0.9917,
+          "ragas_context_precision": 0.9833,
+          "avg_e2e_ms": 5878.1,
+          "p50_e2e_ms": 6773.3,
+          "p95_e2e_ms": 9093.5
+        },
+        {
+          "run": 3,
+          "keyword_accuracy_pct": 92.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 97.22,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 0.9917,
+          "ragas_context_precision": 0.9833,
+          "avg_e2e_ms": 6124.9,
+          "p50_e2e_ms": 7070.7,
+          "p95_e2e_ms": 10182.1
+        }
+      ]
+    },
+    {
+      "model_info": {
+        "model": "qwen3:14b",
+        "family": "qwen3",
+        "parameter_size": "14.8B",
+        "quantization_level": "Q4_K_M",
+        "size_gb": 8.64
+      },
+      "aggregate": {
+        "keyword_accuracy_pct": {
+          "mean": 92.0,
+          "std": 0.0
+        },
+        "citation_verification_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "numeric_grounding_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "refusal_accuracy_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "ragas_faithfulness": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "ragas_relevancy": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "ragas_context_precision": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "avg_e2e_ms": {
+          "mean": 3401.0,
+          "std": 356.4
+        },
+        "p50_e2e_ms": 3029.3,
+        "p95_e2e_ms": 6130.4,
+        "answerable_avg_e2e_ms": 3688.6,
+        "avg_gen_ms": 3188.6
+      },
+      "per_category_mean_pct": {
+        "single_hop": 100.0,
+        "multi_hop": 100.0,
+        "multimodal": 100.0,
+        "temporal_conflict": 75.0,
+        "unanswerable": 100.0
+      },
+      "per_run": [
+        {
+          "run": 1,
+          "keyword_accuracy_pct": 92.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 100.0,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 1.0,
+          "ragas_context_precision": 1.0,
+          "avg_e2e_ms": 3810.3,
+          "p50_e2e_ms": 3754.2,
+          "p95_e2e_ms": 5588.7
+        },
+        {
+          "run": 2,
+          "keyword_accuracy_pct": 92.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 100.0,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 1.0,
+          "ragas_context_precision": 1.0,
+          "avg_e2e_ms": 3233.1,
+          "p50_e2e_ms": 2857.4,
+          "p95_e2e_ms": 4926.8
+        },
+        {
+          "run": 3,
+          "keyword_accuracy_pct": 92.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 100.0,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 1.0,
+          "ragas_context_precision": 1.0,
+          "avg_e2e_ms": 3159.5,
+          "p50_e2e_ms": 2847.5,
+          "p95_e2e_ms": 4781.7
+        }
+      ]
+    },
+    {
+      "model_info": {
+        "model": "qwen3.8:27b",
+        "family": "qwen35",
+        "parameter_size": "27.3B",
+        "quantization_level": "Q4_K_M",
+        "size_gb": 16.52
+      },
+      "aggregate": {
+        "keyword_accuracy_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "citation_verification_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "numeric_grounding_pct": {
+          "mean": 89.52,
+          "std": 2.61
+        },
+        "refusal_accuracy_pct": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "ragas_faithfulness": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "ragas_relevancy": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "ragas_context_precision": {
+          "mean": 0.9986,
+          "std": 0.0024
+        },
+        "avg_e2e_ms": {
+          "mean": 7033.2,
+          "std": 817.7
+        },
+        "p50_e2e_ms": 6469.5,
+        "p95_e2e_ms": 14955.4,
+        "answerable_avg_e2e_ms": 8177.6,
+        "avg_gen_ms": 7663.1
+      },
+      "per_category_mean_pct": {
+        "single_hop": 100.0,
+        "multi_hop": 100.0,
+        "multimodal": 100.0,
+        "temporal_conflict": 100.0,
+        "unanswerable": 100.0
+      },
+      "per_run": [
+        {
+          "run": 1,
+          "keyword_accuracy_pct": 100.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 87.53,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 1.0,
+          "ragas_context_precision": 1.0,
+          "avg_e2e_ms": 7977.1,
+          "p50_e2e_ms": 7780.6,
+          "p95_e2e_ms": 15321.4
+        },
+        {
+          "run": 2,
+          "keyword_accuracy_pct": 100.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 92.47,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 1.0,
+          "ragas_context_precision": 1.0,
+          "avg_e2e_ms": 6581.7,
+          "p50_e2e_ms": 5910.8,
+          "p95_e2e_ms": 13159.0
+        },
+        {
+          "run": 3,
+          "keyword_accuracy_pct": 100.0,
+          "citation_verification_pct": 100.0,
+          "numeric_grounding_pct": 88.56,
+          "refusal_accuracy_pct": 100.0,
+          "ragas_faithfulness": 1.0,
+          "ragas_relevancy": 1.0,
+          "ragas_context_precision": 0.9958,
+          "avg_e2e_ms": 6540.7,
+          "p50_e2e_ms": 5466.9,
+          "p95_e2e_ms": 14843.7
+        }
+      ]
+    }
+  ]
+}
