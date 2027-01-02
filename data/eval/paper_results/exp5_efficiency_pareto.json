@@ -1,0 +1,349 @@
+{
+  "experiment": "Exp5_Evolution_Efficiency_And_Pareto",
+  "dataset": "pkm_evobench",
+  "full_index_baselines": {
+    "chronodebias": {
+      "system_name": "ChronoDebias_IncSync",
+      "num_docs": 192,
+      "num_chunks": 953,
+      "num_edges": 874,
+      "elapsed_ms": 162995.36,
+      "embed_calls": 953,
+      "llm_calls": 0,
+      "estimated_tokens": 0,
+      "extra": {}
+    },
+    "naive_dense": {
+      "system_name": "NaiveDenseRAG",
+      "num_docs": 192,
+      "num_chunks": 955,
+      "num_edges": 0,
+      "elapsed_ms": 35.82,
+      "embed_calls": 955,
+      "llm_calls": 0,
+      "estimated_tokens": 105699,
+      "extra": {}
+    },
+    "graphrag_lite": {
+      "system_name": "GraphRAGLite",
+      "num_docs": 192,
+      "num_chunks": 955,
+      "num_edges": 50982,
+      "elapsed_ms": 765.89,
+      "embed_calls": 1555,
+      "llm_calls": 1676,
+      "estimated_tokens": 794482,
+      "extra": {
+        "official_lightrag_installed": false,
+        "mode": "self_contained_entity_ppr",
+        "num_entity_nodes": 1290,
+        "merged_multi_chunk_entities": 721,
+        "cost_model": "1 LLM entity/relation extraction per chunk + 1 LLM merge per shared entity (LightRAG protocol)"
+      }
+    }
+  },
+  "incremental_evolution_curve": [
+    {
+      "edit_fraction": 0.1,
+      "edit_pct": 10,
+      "num_modified_docs": 19,
+      "chronodebias": {
+        "system_name": "ChronoDebias_IncSync",
+        "modified_docs": 19,
+        "deleted_docs": 0,
+        "recomputed_chunks": 19,
+        "reused_chunks": 95,
+        "embed_calls": 19,
+        "llm_calls": 0,
+        "estimated_tokens": 0,
+        "elapsed_ms": 6593.12,
+        "full_rebuild_required": false,
+        "extra": {
+          "invalidated_cache_keys": 0
+        }
+      },
+      "chronodebias_chunk_reuse_pct": 83.33,
+      "naive_dense": {
+        "system_name": "NaiveDenseRAG",
+        "modified_docs": 19,
+        "deleted_docs": 0,
+        "recomputed_chunks": 111,
+        "reused_chunks": 0,
+        "embed_calls": 111,
+        "llm_calls": 0,
+        "estimated_tokens": 11136,
+        "elapsed_ms": 16879.46,
+        "full_rebuild_required": false,
+        "extra": {}
+      },
+      "graphrag_lite": {
+        "system_name": "GraphRAGLite",
+        "modified_docs": 19,
+        "deleted_docs": 0,
+        "recomputed_chunks": 111,
+        "reused_chunks": 863,
+        "embed_calls": 465,
+        "llm_calls": 465,
+        "estimated_tokens": 134424,
+        "elapsed_ms": 1209948.83,
+        "full_rebuild_required": false,
+        "extra": {
+          "affected_entities_remerged": 354,
+          "total_graph_edges": 51542
+        }
+      }
+    },
+    {
+      "edit_fraction": 0.2,
+      "edit_pct": 20,
+      "num_modified_docs": 38,
+      "chronodebias": {
+        "system_name": "ChronoDebias_IncSync",
+        "modified_docs": 38,
+        "deleted_docs": 0,
+        "recomputed_chunks": 38,
+        "reused_chunks": 193,
+        "embed_calls": 38,
+        "llm_calls": 0,
+        "estimated_tokens": 0,
+        "elapsed_ms": 13731.17,
+        "full_rebuild_required": false,
+        "extra": {
+          "invalidated_cache_keys": 0
+        }
+      },
+      "chronodebias_chunk_reuse_pct": 83.55,
+      "naive_dense": {
+        "system_name": "NaiveDenseRAG",
+        "modified_docs": 38,
+        "deleted_docs": 0,
+        "recomputed_chunks": 224,
+        "reused_chunks": 0,
+        "embed_calls": 224,
+        "llm_calls": 0,
+        "estimated_tokens": 23354,
+        "elapsed_ms": 35387.61,
+        "full_rebuild_required": false,
+        "extra": {}
+      },
+      "graphrag_lite": {
+        "system_name": "GraphRAGLite",
+        "modified_docs": 38,
+        "deleted_docs": 0,
+        "recomputed_chunks": 224,
+        "reused_chunks": 769,
+        "embed_calls": 765,
+        "llm_calls": 765,
+        "estimated_tokens": 244416,
+        "elapsed_ms": 72522.76,
+        "full_rebuild_required": false,
+        "extra": {
+          "affected_entities_remerged": 541,
+          "total_graph_edges": 52010
+        }
+      }
+    },
+    {
+      "edit_fraction": 0.3,
+      "edit_pct": 30,
+      "num_modified_docs": 58,
+      "chronodebias": {
+        "system_name": "ChronoDebias_IncSync",
+        "modified_docs": 58,
+        "deleted_docs": 0,
+        "recomputed_chunks": 58,
+        "reused_chunks": 295,
+        "embed_calls": 58,
+        "llm_calls": 0,
+        "estimated_tokens": 0,
+        "elapsed_ms": 21805.78,
+        "full_rebuild_required": false,
+        "extra": {
+          "invalidated_cache_keys": 0
+        }
+      },
+      "chronodebias_chunk_reuse_pct": 83.57,
+      "naive_dense": {
+        "system_name": "NaiveDenseRAG",
+        "modified_docs": 58,
+        "deleted_docs": 0,
+        "recomputed_chunks": 347,
+        "reused_chunks": 0,
+        "embed_calls": 347,
+        "llm_calls": 0,
+        "estimated_tokens": 38347,
+        "elapsed_ms": 59509.23,
+        "full_rebuild_required": false,
+        "extra": {}
+      },
+      "graphrag_lite": {
+        "system_name": "GraphRAGLite",
+        "modified_docs": 58,
+        "deleted_docs": 0,
+        "recomputed_chunks": 347,
+        "reused_chunks": 666,
+        "embed_calls": 947,
+        "llm_calls": 1037,
+        "estimated_tokens": 357102,
+        "elapsed_ms": 100899.8,
+        "full_rebuild_required": false,
+        "extra": {
+          "affected_entities_remerged": 690,
+          "total_graph_edges": 52490
+        }
+      }
+    },
+    {
+      "edit_fraction": 0.4,
+      "edit_pct": 40,
+      "num_modified_docs": 77,
+      "chronodebias": {
+        "system_name": "ChronoDebias_IncSync",
+        "modified_docs": 77,
+        "deleted_docs": 0,
+        "recomputed_chunks": 77,
+        "reused_chunks": 392,
+        "embed_calls": 77,
+        "llm_calls": 0,
+        "estimated_tokens": 0,
+        "elapsed_ms": 27228.33,
+        "full_rebuild_required": false,
+        "extra": {
+          "invalidated_cache_keys": 0
+        }
+      },
+      "chronodebias_chunk_reuse_pct": 83.58,
+      "naive_dense": {
+        "system_name": "NaiveDenseRAG",
+        "modified_docs": 77,
+        "deleted_docs": 0,
+        "recomputed_chunks": 465,
+        "reused_chunks": 0,
+        "embed_calls": 465,
+        "llm_calls": 0,
+        "estimated_tokens": 51068,
+        "elapsed_ms": 77742.49,
+        "full_rebuild_required": false,
+        "extra": {}
+      },
+      "graphrag_lite": {
+        "system_name": "GraphRAGLite",
+        "modified_docs": 77,
+        "deleted_docs": 0,
+        "recomputed_chunks": 465,
+        "reused_chunks": 567,
+        "embed_calls": 1065,
+        "llm_calls": 1252,
+        "estimated_tokens": 456197,
+        "elapsed_ms": 321711.72,
+        "full_rebuild_required": false,
+        "extra": {
+          "affected_entities_remerged": 787,
+          "total_graph_edges": 52950
+        }
+      }
+    },
+    {
+      "edit_fraction": 0.5,
+      "edit_pct": 50,
+      "num_modified_docs": 96,
+      "chronodebias": {
+        "system_name": "ChronoDebias_IncSync",
+        "modified_docs": 96,
+        "deleted_docs": 0,
+        "recomputed_chunks": 96,
+        "reused_chunks": 483,
+        "embed_calls": 96,
+        "llm_calls": 0,
+        "estimated_tokens": 0,
+        "elapsed_ms": 59574.41,
+        "full_rebuild_required": false,
+        "extra": {
+          "invalidated_cache_keys": 0
+        }
+      },
+      "chronodebias_chunk_reuse_pct": 83.42,
+      "naive_dense": {
+        "system_name": "NaiveDenseRAG",
+        "modified_docs": 96,
+        "deleted_docs": 0,
+        "recomputed_chunks": 577,
+        "reused_chunks": 0,
+        "embed_calls": 577,
+        "llm_calls": 0,
+        "estimated_tokens": 61927,
+        "elapsed_ms": 98674.04,
+        "full_rebuild_required": false,
+        "extra": {}
+      },
+      "graphrag_lite": {
+        "system_name": "GraphRAGLite",
+        "modified_docs": 96,
+        "deleted_docs": 0,
+        "recomputed_chunks": 577,
+        "reused_chunks": 474,
+        "embed_calls": 1177,
+        "llm_calls": 1464,
+        "estimated_tokens": 550307,
+        "elapsed_ms": 150298.02,
+        "full_rebuild_required": false,
+        "extra": {
+          "affected_entities_remerged": 887,
+          "total_graph_edges": 53406
+        }
+      }
+    }
+  ],
+  "dynamic_routing_and_pareto": {
+    "n_queries": 480,
+    "crag_state_distribution": {
+      "CONFLICT_ARBITRATION": 332,
+      "HIGH_CONF_DIRECT": 111,
+      "LOW_CONF_REWRITE": 14,
+      "REFUSED_UNANSWERABLE": 23
+    },
+    "llm_tier_distribution": {
+      "flagship": 332,
+      "standard": 148
+    },
+    "flagship_escalation_rate": 0.6917,
+    "by_category_crag_states": {
+      "single_hop": {
+        "CONFLICT_ARBITRATION": 53,
+        "HIGH_CONF_DIRECT": 37
+      },
+      "multi_hop": {
+        "HIGH_CONF_DIRECT": 33,
+        "CONFLICT_ARBITRATION": 57
+      },
+      "multimodal": {
+        "HIGH_CONF_DIRECT": 32,
+        "CONFLICT_ARBITRATION": 26,
+        "LOW_CONF_REWRITE": 2
+      },
+      "temporal_explicit": {
+        "CONFLICT_ARBITRATION": 58,
+        "HIGH_CONF_DIRECT": 2
+      },
+      "temporal_implicit": {
+        "CONFLICT_ARBITRATION": 59,
+        "HIGH_CONF_DIRECT": 1
+      },
+      "temporal_historical": {
+        "CONFLICT_ARBITRATION": 45
+      },
+      "temporal_diachronic": {
+        "CONFLICT_ARBITRATION": 26,
+        "HIGH_CONF_DIRECT": 4
+      },
+      "unanswerable_near_ood": {
+        "CONFLICT_ARBITRATION": 8,
+        "LOW_CONF_REWRITE": 12,
+        "REFUSED_UNANSWERABLE": 23,
+        "HIGH_CONF_DIRECT": 2
+      }
+    },
+    "pareto_mode": "routing_profile_only",
+    "pareto_points": []
+  }
+}

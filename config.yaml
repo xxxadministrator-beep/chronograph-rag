@@ -1,7 +1,7 @@
 project:
-  name: "ChronoGraph-RAG"
-  version: "1.0.0"
-  description: "面向个人知识演进的多模态双链与时序冲突感知 RAG 问答系统"
+  name: "ChronoDebias"
+  version: "2.0.0"
+  description: "Degree-Debiased Bidirectional Graph & Temporal-Conflict-Aware Adaptive RAG (upgraded from ChronoGraph-RAG)"
 
 storage:
   corpus_dir: "data/corpus"
@@ -36,6 +36,9 @@ retrieval:
   bm25_top_k: 12
   enable_hybrid_bm25: true
   enable_graph_expansion: true
+  enable_degree_debiasing: true
+  debias_gamma: 1.0                  # Exponent gamma in (1 + ln(1 + deg^-(v)))^gamma
+  enable_semantic_graph_gate: true   # Cosine gating cos(e_q, e_v) using stored Qdrant vectors
   graph_seed_top_n: 4
   graph_max_neighbors: 6
   rrf_k: 60
@@ -44,13 +47,29 @@ retrieval:
     bm25: 0.85
     graph: 0.75
   enable_rerank: true
-  rerank_top_k: 4
+  rerank_top_k: 5
   enable_temporal_decay: true
-  temporal_alpha: 0.16               # Weight of recency boost in final rerank score
-  temporal_half_life_days: 240.0
-  enable_crag_fallback: true
-  low_confidence_threshold: 0.22     # Trigger query decomposition/rewrite secondary retrieval
-  refusal_threshold: 0.035           # Below threshold after retry -> refuse to hallucinate
+  enable_temporal_intent_gate: true
+  temporal_intent_mode: "deterministic"   # deterministic | llm
+  temporal_alpha_latest: 1.0
+  temporal_alpha_historical: 0.0
+  temporal_alpha_diachronic: 0.3
+  temporal_half_life_days: 365.0
+  temporal_dep_penalty: 0.55
+  temporal_historical_align_boost: 0.12
+  temporal_reference_date: null      # null -> dynamically defaults to max(created_at) in corpus
+  enable_implicit_conflict: true
+  allow_oracle_topic_lookup: false   # Strict zero-leakage default; only set true for oracle upper-bound study
+  implicit_conflict_min_day_gap: 14
+  implicit_conflict_sim_threshold: 0.62
+  implicit_conflict_threshold: 0.55  # theta_c for emitting implicit ConflictAlert
+  implicit_conflict_backend: "heuristic"  # heuristic | transformers_nli | llm
+  enable_crag_fallback: true         # Legacy alias for crag_rewrite + crag_refusal
+  enable_crag_rewrite: true
+  enable_crag_refusal: true
+  low_confidence_threshold: 0.25     # Trigger query rewrite secondary retrieval (aligned with pipeline defaults)
+  refusal_threshold: 0.08            # Below threshold after retry -> REFUSED_UNANSWERABLE
+  conflict_entropy_threshold: 0.35   # H_conflict >= tau_H -> CONFLICT_ARBITRATION + flagship LLM tier
 
 cache:
   enabled: true

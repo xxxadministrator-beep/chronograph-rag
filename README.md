@@ -1,66 +1,100 @@
-# ChronoGraph-RAG：面向个人知识演进的多模态双链与时序冲突感知 RAG 系统
+# ChronoDebias (ChronoGraph-RAG v2): Mitigating Hub Bias and Temporal Conflicts in Evolving Personal Knowledge Graphs for RAG
 
-> **拒绝千篇一律的调包 Demo**：专为个人第二大脑（论文双栏 PDF、Obsidian/Markdown `[[双链]]` 笔记、架构流程图、终端排障截图）打造的生产级全链路多模态 RAG 系统。
-
-## ✨ 核心技术亮点
-
-1. **成本感知的多模态三级分流解析 + 父子块混合索引**
-   - **图片三级分流漏斗**：尺寸与宽高比拦截装饰小图/分割条（`0 Token` 开销）→ 深色终端日志与高密度文本截图路由至本地 `RapidOCR`（PaddleOCR v4 ONNX）→ 架构流程图与性能柱状图走 `VLM / 空间坐标拓扑合成` 并双向绑定原图路径。
-   - **双栏 PDF 与结构化切分**：自适应还原双栏 PDF 阅读顺序与跨列矢量表格（转为 Markdown Table）；采用 **Markdown 标题层级树 + 父子块（Parent-Child 900/280）切分**，保留 `[[WikiLink]]` 双链与时间戳元数据。
-2. **轻量双向 `[[双链]]` 1-Hop 图谱扩散 + 三路加权 RRF + ONNX 交叉编码精排**
-   - 无需笨重的 Neo4j，基于 SQLite 构建文档双向引用邻接图（正向出边 + 反向 Backlink + 同主题演进簇），结合 `BGE-M3`（1024 维稠密向量）与 `Jieba BM25` 进行三路并发召回与加权 **RRF（倒数秩融合）**，再由本地 ONNX INT8 量化的 `BAAI/bge-reranker-base` 交叉编码器精排。
-3. **时间版本衰减与跨期知识冲突消解（Temporal Conflict Resolution）**
-   - 针对个人笔记中“2025 旧方案与 2026 新方案打架”的真实痛点，引入指数时间衰减校准与 `deprecated` 降权，自动检测同主题跨期参数变更，在 UI 弹出 **⚠️ 知识演进冲突对比卡片** 并引导大模型以最新现行结论作答。
-4. **CRAG 低置信二次改写检索 + 无答案拒答门控 + 句子级 `[Chunk_ID]` 引用核查**
-   - 基于精排 Sigmoid 置信度设定三区间状态机：高置信直通、低置信触发 Query 扩写与 2 倍窗口二次检索（上限 1 次防死循环）、低于拒答下限直接拦截自由生成（防止知识库外问题胡编乱造），并对生成答案做正则 `[chunk_xxxx]` 真实性审计。
-5. **文件级 + 块级（Chunk-level）双层 SHA-256 增量热同步 + 反向索引缓存级联失效**
-   - 修改长文档局部段落时，通过集合差集**原地复用未修改块的向量**，仅对差异块重算 Embedding；同时维护 `Doc_ID -> Set[Cache_Key]` 反向索引，文档删改瞬间级联淘汰关联的 L1 精确缓存与 L2 语义向量缓存，确保 **0 脏读**。
+> **Research & Engineering System** targeting *Information Processing & Management (IP&M)* / *Knowledge-Based Systems (KBS)*: upgrades **ChronoGraph-RAG** into **ChronoDebias**, combining **Degree-Debiased Semantically Gated Bidirectional Graph Expansion**, **Query Temporal Intent Gating**, **Zero-Metadata Implicit Conflict Resolution**, **Conflict-Aware 4-State CRAG with Dynamic Model Routing**, and **Honest ALCE-Style Citation Auditing**, backed by a 480-item **PKM-EvoBench** benchmark, public dataset adapters (**MultiHop-RAG**, **TimeQA**), 5 external baselines, and a publication-ready Elsevier `elsarticle` manuscript (`paper/`).
 
 ---
 
-## 🏗️ 系统架构图
+## ✨ ChronoDebias Core Methodology & Engineering Highlights
+
+1. **Degree-Debiased & Semantically Gated Bidirectional 1-Hop Graph Expansion** ([`src/retrieval/graph_debias.py`](src/retrieval/graph_debias.py), [`src/indexing/hash_store.py`](src/indexing/hash_store.py), [`src/indexing/hybrid_store.py`](src/indexing/hybrid_store.py))
+   - Solves **Hub-Node Pollution** in personal knowledge graphs where high-in-degree MOC/index notes ($\mathrm{deg}^-(v) > 10$) overwhelm low-degree specific targets during 1-hop `[[WikiLink]]` expansion:
+     $$S_{\text{graph}}(q, v) = \sum_{u \in \mathcal{N}(v) \cap S} \frac{w_{\text{edge}}(u, v) \cdot \max\!\big(0, \cos(e_q, e_v)\big)}{\big(1 + \ln(1 + \mathrm{deg}^-(v))\big)^{\gamma}}$$
+   - The stabilized denominator $\big(1 + \ln(1 + \mathrm{deg}^-(v))\big)^{\gamma}$ avoids division by zero at $\mathrm{deg}^-=0$, prevents low-degree amplification at $\mathrm{deg}^-=1$, and recovers exact un-debiased behavior at $\gamma=0$.
+   - Fetches stored chunk vectors $e_v$ in one batched Qdrant `retrieve(..., with_vectors=True)` lookup (**0 extra Embedder API calls**).
+
+2. **Query Temporal Intent Gating & Formal Recency-Alignment Scoring** ([`src/retrieval/temporal_intent.py`](src/retrieval/temporal_intent.py), [`src/retrieval/conflict.py`](src/retrieval/conflict.py))
+   - Classifies each query $q$ (multilingual CN+EN deterministic or optional LLM mode) into $I(q) \in \{\texttt{latest}, \texttt{historical}, \texttt{diachronic}\}$ with continuous gating strength $\alpha(q) \in \{1.0, 0.0, 0.3\}$ and extracted `target_year`/`target_date`:
+     $$S_{\text{final}}(q, c) = S_{\text{ce}}(q, c) \cdot \Big(1 - \alpha(q) + \alpha(q)\cdot \exp\!\big(-\lambda \Delta t(c)\big)\cdot \mathbb{I}_{\text{active}}(c)\Big)$$
+     with $\lambda = \ln 2 / T_{1/2}$ ($T_{1/2}=365\text{d}$), dynamic corpus reference date $t_{\text{ref}} = \max_c t_c$, $\mathbb{I}_{\text{active}} \in \{1.0, 0.55\}$, and a target-year alignment boost ($1.12\times$) for `historical` queries without recency decay or deprecation penalty.
+
+3. **Zero-Metadata Implicit Conflict Detection** ([`src/retrieval/implicit_conflict.py`](src/retrieval/implicit_conflict.py))
+   - Detects cross-period contradictions **with ZERO `topic_key` and ZERO `status: deprecated` metadata** (`allow_oracle_topic_lookup=False` by default to prevent label leakage).
+   - Pairs documents spanning $\ge 14$ days with high semantic similarity ($\cos \ge 0.62$) or shared parameter/entity structure, scores contradiction probability $P_{\text{contra}}(c_{\text{old}}, c_{\text{new}}) \in [0, 1]$ via pluggable backends (bilingual CN+EN structured numeric/categorical parameter divergence + tech-slot substitution + polarity-flip NLI, optional `transformers_nli`, or `llm`), guards against sibling near-twin distractors (e.g., 订单 vs 支付, staging vs prod), and emits `ConflictAlert(conflict_type="implicit")` when $P_{\text{contra}} \ge 0.55$.
+
+4. **Conflict-Aware Four-State CRAG, Dynamic Model Routing & Honest ALCE Citation Audit** ([`src/retrieval/pipeline.py`](src/retrieval/pipeline.py), [`src/models/schema.py`](src/models/schema.py))
+   - Computes bounded information-theoretic Conflict Entropy $H_{\text{conflict}} \in [0, 1]$ over Top-$K$ evidence to drive a 4-state adaptive controller: `HIGH_CONF_DIRECT`, `CONFLICT_ARBITRATION`, `LOW_CONF_REWRITE`, and `REFUSED_UNANSWERABLE`.
+   - Emits `recommended_llm_tier` (`standard` 8B/14B vs conflict-triggered `flagship` 27B) for cost-effective latency–accuracy routing.
+   - Replaces fallback citation injection with honest ALCE-style sentence-level lexical/numeric entailment auditing (`raw_cited_ids`, `hallucinated_citation_ids` stripped, `verified_citation_ids`, `citation_precision`, `citation_recall`).
+
+5. **Evolution-Ready Multimodal & Incremental Sync Core** ([`src/indexing/parser.py`](src/indexing/parser.py), [`src/models/vision.py`](src/models/vision.py), [`src/retrieval/cache.py`](src/retrieval/cache.py))
+   - **3-Stage Image Triage Funnel**: size/aspect filter (0 token) → `RapidOCR` for terminal/code screenshots → VLM/spatial topology synthesis for charts/diagrams, plus 2-column PDF de-scrambling and vector table-to-Markdown reconstruction.
+   - **Two-Level SHA-256 Incremental Sync + Reverse-Indexed Cache Invalidation**: `file_hash` skips unchanged files in `<1ms`; `chunk_hash` set-diff reuses unchanged paragraph vectors on edits and invalidates `Doc_ID -> Cache_Key` bindings across L1/L2 caches with **0 stale reads**.
+
+---
+
+## 🏗️ ChronoDebias Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Offline["离线多模态解析与双层 Hash 增量索引"]
-        A["知识源: 双栏PDF / Markdown双链笔记 / PNG截图图表"] --> B{"文件级 SHA-256\n变更检测"}
-        B -- 未变更 --> B0["<1ms 直接跳过"]
-        B -- 新增/修改 --> C["版面重排 + 矢量表格还原 + 标题树父子块切分"]
-        C --> D{"图片三级分流漏斗"}
-        D -- "<120px 或 >7.5:1" --> D1["过滤装饰噪点 (0开销)"]
-        D -- "深色终端/高密文本" --> D2["RapidOCR 本地提取"]
-        D -- "架构图/数据柱状图" --> D3["VLM / 空间拓扑语义合成"]
-        D2 & D3 & C --> E{"Chunk级 SHA-256\n集合差集比对"}
-        E -- 未改块 --> E1["100% 复用已有向量"]
-        E -- 差异块 --> E2["BGE-M3 向量编码 + Qdrant/BM25/双链图更新"]
-        E2 --> F["Doc_ID -> Cache_Key 反向索引级联失效"]
+    subgraph Offline["Offline Multimodal Parsing & Two-Level SHA-256 Incremental Index"]
+        A["Sources: 2-Col PDF / Markdown [[WikiLink]] Notes / Charts & Logs"] --> B{"Level-1 file_hash\nChange Check"}
+        B -- Unchanged --> B0["<1ms Skip"]
+        B -- Added/Edited --> C["2-Col De-scramble + Table-to-MD + Header Parent-Child (900/280)"]
+        C --> D{"3-Stage Image Triage"}
+        D -- "Small / Banner" --> D1["Filtered (0 Token)"]
+        D -- "Dense Terminal/Log" --> D2["Local RapidOCR"]
+        D -- "Chart / Diagram" --> D3["VLM / Topology Synthesis"]
+        D2 & D3 & C --> E{"Level-2 chunk_hash\nSet-Diff"}
+        E -- Unchanged Chunks --> E1["100% Vector Reuse"]
+        E -- Delta Chunks --> E2["BGE-M3 Embed + Qdrant / BM25 / SQLite Graph (deg^-)"]
+        E2 --> F["Doc_ID -> Cache_Key Cascade Invalidation"]
     end
 
-    subgraph Online["在线自适应检索与时序冲突消解链路"]
-        Q["用户提问"] --> R{"意图路由 &\nL1/L2 双层缓存"}
-        R -- 命中 --> ANS["毫秒级返回 + 图文溯源"]
-        R -- 未命中 --> M1["Dense (BGE-M3)"] & M2["Sparse (BM25)"]
-        M1 & M2 --> M3["双向 [[双链]] 1-Hop 图谱扩散"]
-        M1 & M2 & M3 --> RRF["加权 RRF 倒数秩融合 + 父块去重"]
-        RRF --> CE["ONNX Cross-Encoder 精排 + 时序衰减校准"]
-        CE --> GATE{"CRAG 置信度门控"}
-        GATE -- "低置信度" --> RW["Query 改写 + 2x 扩召回二次检索"] --> CE
-        GATE -- "二次仍低于拒答线" --> REF["无答案拒答兜底 (零幻觉)"]
-        GATE -- "高置信通过" --> CONF["跨期版本冲突检测 + 父块上下文还原"]
-        CONF --> GEN["Qwen3.8-27B (4-bit) 生成 + [Chunk_ID] 引用核查"] --> ANS
+    subgraph Online["Online ChronoDebias Adaptive Retrieval & Arbitration Pipeline"]
+        Q["User Query q"] --> TI["Intent Router + Temporal Intent I(q) -> alpha(q)"]
+        TI --> CACHE{"L1 Exact / L2 Semantic Cache"}
+        CACHE -- Hit --> ANS["Grounded Answer + Honest ALCE Audit + X-Ray Trace"]
+        CACHE -- Miss --> M1["Dense (BGE-M3)"] & M2["Sparse (BM25)"]
+        M1 & M2 --> M3["Degree-Debiased & cos-Gated 1-Hop Graph Expansion"]
+        M1 & M2 & M3 --> RRF["Weighted RRF + Parent Deduplication"]
+        RRF --> CE["ONNX Cross-Encoder + Temporal Intent-Gated Scoring"]
+        CE --> CRAG{"4-State Conflict-Aware CRAG\n(conf, H_conflict, Implicit+Explicit Conflicts)"}
+        CRAG -- "conf < tau_low" --> RW["LOW_CONF_REWRITE (2x Expanded Recall)"] --> CE
+        CRAG -- "conf < tau_refuse" --> REF["REFUSED_UNANSWERABLE (Abstention)"]
+        CRAG -- "Conflicts / H_conflict >= 0.35" --> ARB["CONFLICT_ARBITRATION -> Flagship Tier (27B)"] --> AUDIT["Honest ALCE Citation Audit"] --> ANS
+        CRAG -- "Clean High-Conf" --> DIR["HIGH_CONF_DIRECT -> Standard Tier (8B/14B)"] --> AUDIT
     end
 ```
 
 ---
 
-## 📊 真实量化消融实验与性能基准（NVIDIA A100-SXM4-40GB · `Qwen3.8-27B` 4-bit 正式 40 题实测）
+## 🧪 Research Benchmarks, Evaluation Suite & Manuscript (`IP&M` / `KBS`)
 
-> **评测环境与量化精度声明**
-> - **云端正式 GPU 环境**：`NVIDIA A100-SXM4-40GB (40,960 MiB VRAM, Driver 580.82.07)` + `ONNXRuntime CUDAExecutionProvider (arena=kSameAsRequested, 2GB cap)`；
-> - **企业级大小模型分层栈**：离线多模态解析层 `Qwen2.5-VL-7B (8.3B Q4_K_M 4-bit)` + `RapidOCR`（深色终端自动反色超分）+ `BGE-M3 (1024d)`，离线阶段结束后显式执行 `keep_alive=0` 释放显存；在线生成与独立 RAGAS 裁判层运行 **`Qwen3.8-27B (27.3B Q4_K_M 4-bit, think=False)`**；
-> - **严谨可比性说明**：以下全部延迟与吞吐数据均在 **NVIDIA A100-SXM4-40GB + `Q4_K_M` (4-bit 量化)** 下独立测得，**不同显卡架构与不同量化精度下的延迟指标不做直接横向比较**；其中检索与精排消融为 **80 题全量实测**，端到端生成与 RAGAS 裁判为 **40 题分层正式评测（`stratified_40_items`，5 类每类 8 题）**。
+### 1. PKM-EvoBench (480 Stratified Items) & Public Benchmark Adapters
+- **PKM-EvoBench** ([`scripts/build_pkm_evobench.py`](scripts/build_pkm_evobench.py) → `data/pkm_evobench/`, `data/eval/pkm_evobench.json`, `data/eval/pkm_evobench_stats.json`):
+  - **192 documents** across **12 engineering domains** (186 Markdown notes + 6 two-column vector-table PDFs + 24 PNG assets → **709 parent / 802 child chunks**).
+  - **Power-Law Hub Topology**: **844 unique / 874 typed directed edges** (`Gini = 0.5123`, `max deg^- = 40`), stratified across incoming backlink degree buckets `1-2` (90), `3-5` (61), `6-10` (29), and `>10` (12 Hub/MOC notes).
+  - **480 Stratified QA Items**: `single_hop` (90), `multi_hop` (90), `multimodal` (60), `temporal_explicit` (60), `temporal_implicit` (60, **zero** `topic_key`/`deprecated` metadata in corpus), `temporal_historical` (45), `temporal_diachronic` (30), and `unanswerable_near_ood` (45 in-domain technical abstention items).
+- **Public Benchmark Adapters** ([`benchmarks/loaders.py`](benchmarks/loaders.py)): unified `BenchmarkBundle` loaders for **PKM-EvoBench**, **MultiHop-RAG** (`yixuantt/MultiHop-RAG` with citation/entity-overlap graph construction), and **TimeQA** (`hugosousa/TimeQA` / `wenhu/TimeQA` with temporal intent categorization).
 
-### 1. 六阶段检索与精排消融对比（80 题全量实测：单跳 22 / 双链多跳 16 / 多模态 16 / 时序冲突 14 / 拒答 12）
+### 2. External Baselines, Rigorous Metrics & Exp 1–6 Suite
+- **5 External Baselines + ChronoDebias** ([`benchmarks/baselines.py`](benchmarks/baselines.py)): `NaiveDenseRAG`, `BM25PlusReranker`, `StandardCRAG` (Yan et al., 2024), `RecencyWeightedRAG`, `GraphRAGLiteBaseline` (LightRAG/HippoRAG-style dual-level PPR + cost accounting), and `ChronoDebiasWrapper`.
+- **Academic Metrics & Statistical Tests** ([`benchmarks/eval_metrics.py`](benchmarks/eval_metrics.py)): Hit@1/5, MRR@5, Multi-Hop Full Recall@5, Hub False-Positive Ratio@5, Degree-Bucketed Hit@1, Explicit/Implicit/Historical/Diachronic Accuracy, Zero-Metadata Implicit Conflict F1, Near-OOD Abstention F1, ALCE Citation Precision/Recall, plus **paired $t$-test & Wilcoxon signed-rank test**.
+- **Heterogeneous External Judge & Blind Human Evaluation** ([`benchmarks/judge.py`](benchmarks/judge.py), [`benchmarks/human_eval.py`](benchmarks/human_eval.py)): OpenAI-compatible external/dual-judge consensus evaluator (`GPT-4o` / `DeepSeek-R1` / `Claude`) + 100-item dual-annotator blind export & Cohen's / Fleiss' $\kappa$ aggregation.
+- **Unified Runner, 300-DPI Plotter, Colab Notebook & Elsevier Manuscript**:
+  - [`scripts/run_paper_experiments.py`](scripts/run_paper_experiments.py): Exp 1 (Main), Exp 2 (Single-Variable Ablations), Exp 3 (Degree-Bucket Hub Bias & $\gamma$ Sweep), Exp 4 (4-Subset Temporal Robustness), Exp 5 (10%–50% Incremental Edit Scaling & Routing Pareto), Exp 6 (Error Taxonomy & Curated Case Studies) + LaTeX tables.
+  - [`scripts/plot_paper_figures.py`](scripts/plot_paper_figures.py) → `paper/figures/fig_exp*.{pdf,png}` (300-DPI Elsevier styling).
+  - [`notebooks/colab_paper_experiments.ipynb`](notebooks/colab_paper_experiments.ipynb): full A100/L4 GPU reproduction notebook.
+  - [`paper/`](paper/): complete 6-section Elsevier `elsarticle` manuscript (`paper/main.tex`, `paper/sections/01..06*.tex`, `paper/references.bib` with 63 verified references, `paper/README_SUBMISSION.md`).
+
+---
+
+## 📊 Legacy v1.0 Benchmark Results (80-Item / 40-Item Corpus on NVIDIA A100-SXM4-40GB & L4)
+
+> **Historical Baseline Attribution**: The tables below preserve the verified **v1.0 ChronoGraph-RAG** benchmarks on the original 26-doc / 80-item corpus (`data/corpus/`, `data/eval/golden_qa.json`, preserved untouched for backward compatibility). For the de-saturated 480-item **PKM-EvoBench** and public **MultiHop-RAG** / **TimeQA** experiments (Exp 1–6), run `scripts/run_paper_experiments.py` or [`notebooks/colab_paper_experiments.ipynb`](notebooks/colab_paper_experiments.ipynb).
+> - **Environment**: `NVIDIA A100-SXM4-40GB` (`Q4_K_M` 4-bit, `Qwen3.8-27B`, `think=False`) + `ONNXRuntime CUDAExecutionProvider`; latency figures are hardware- and quantization-specific and are not compared across GPUs.
+
+### 1. v1.0 Six-Stage Ablation (80-Item Legacy Corpus, A100-SXM4-40GB)
 
 | 实验阶段 | Hit@1 | Hit@5 | MRR@5 | 双链多跳全召回@5 | 上下文关键事实覆盖@5 | 新版优先率 (防过期) | 无答案拒答率 | 平均检索耗时 (A100) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -69,21 +103,16 @@ flowchart TD
 | S3 `+ Parent-Child` 标题树父子块上下文还原 | 83.82% | 100.0% | 0.9142 | 93.75% | 98.64% | 21.43% | 0.0% | 13.7 ms* |
 | S4 `+ [[双链]] 1-Hop` 双向图谱扩散 (无精排) | *69.12%* | 100.0% | *0.8346* | 93.75% | 97.96% | 21.43% | 0.0% | 16.5 ms* |
 | S5 `+ ONNX CUDA BGE-Reranker` 交叉编码精排 | 88.24% | 100.0% | 0.9412 | **100.0%** | 98.64% | 42.86% | 0.0% | 493.9 ms |
-| **S6 完整 ChronoGraph（`+ 时序衰减冲突消解 & CRAG`）** | **98.53%** | **100.0%** | **0.9926** | **100.0%** | **99.32%** | **92.86%** | **100.0%** | **838.6 ms** |
+| **S6 完整 ChronoGraph v1.0（`+ 时序衰减冲突消解 & CRAG`）** | **98.53%** | **100.0%** | **0.9926** | **100.0%** | **99.32%** | **92.86%** | **100.0%** | **838.6 ms** |
 
-> *注：S2–S4 命中内置 Query Embedding LRU 缓存；**关键工程发现**：单独开启 `S4 双链图谱扩散` 但不配精排时，高入度“枢纽笔记”在 RRF 粗排中获得额外边权导致单跳 `Hit@1` 出现负优化（`83.82% -> 69.12%`）；叠加 `S5 ONNX CUDA Cross-Encoder` 联合注意力精排后不仅彻底消除图扩散噪声，更将多跳全文档召回率推满至 `100.0%`，配合 `S6 时序衰减与原始意图拒答门控` 实现 **`Hit@1 = 98.53%`、`MRR = 0.9926`、上下文关键事实覆盖 `99.32%`、无答案拒答准确率 `100.0%`（误拒率 `0.0%`）**！*
+> *Motivating Observation for ChronoDebias*: Notice how un-debiased S4 graph expansion degraded `Hit@1` (`83.82% -> 69.12%`) due to high-in-degree hub pollution—directly motivating ChronoDebias's degree-debiased + semantically gated graph expansion!
 
-### 2. 40 题正式端到端评测（`Qwen3.8-27B 4-bit`）与增量同步 / 分层缓存实测（NVIDIA A100-SXM4-40GB）
+### 2. v1.0 Stratified 40-Item E2E (`Qwen3.8-27B 4-bit`, A100) & Incremental Sync / Cache
+- **40-Item Stratified E2E Accuracy**: Keyword Accuracy `98.48%`, Numeric Faithfulness `91.00%`, Abstention Accuracy `100.0%` (8/8, 0% false refusal), RAGAS (`Qwen3.8-27B` judge): `Faithfulness=1.0000`, `Answer Relevancy=1.0000`, `Context Precision=0.9922`; A100 Latency `P50=3.16s` / `P95=5.80s`.
+- **Two-Level SHA-256 Incremental Sync (A100)**: Full cold build `228.8s` → No-op `file_hash` scan `75.9ms` → Single-doc edit `chunk_hash` incremental update `178.3ms` (`-99.9%`, `66.7%` chunk reuse on modified doc).
+- **Layered Cache & Reverse-Index Invalidation (A100)**: Cold `3,180.5ms` → L1 exact hit `0.65ms` → L2 semantic hit (`sim=0.988`) `13.13ms`, verified **0 stale reads** on edit.
 
-- **40 题分层正式端到端准确率 & 溯源审计**：事实关键词准确率 **`98.48%`**（单跳 `100.0%` / 双链多跳 `100.0%` / 时序冲突 `100.0%` / 多模态 `94.44%`）、句子级 `[Chunk_ID]` 引用核查通过率 **`100.0%`**、数值事实忠实度 **`91.00%`**、库外无答案拒答准确率 **`100.0%`（8/8，误拒率 `0.0%`）**
-- **企业级 RAGAS LLM-as-a-Judge 三维评分（裁判模型 `Qwen3.8-27B 4-bit`）**：**`Faithfulness = 1.0000`** | **`Answer Relevancy = 1.0000`** | **`Context Precision = 0.9922`**
-- **NVIDIA A100-SXM4-40GB (`27.3B Q4_K_M`, `think=False`) 端到端延迟 SLA**：`Avg = 3.19 s` | **`P50 = 3.16 s`** | **`P95 = 5.80 s`**（另已在 24GB NVIDIA L4 联调验证及本机 Intel Arc Vulkan + `Qwen3-8B` 独立复现；因显卡与模型规格不同，各硬件延迟不作横向比较）
-- **双层 Hash 块级增量同步加速（A100 CUDA）**：全量冷构建 `228.8 s` → 目录无变更 `file_hash` 短路扫描 **`75.9 ms`** → 单篇文档局部修改 `chunk_hash` 增量热更新 **`178.3 ms`**（**耗时降低 `99.9%`**，修改文档内部未变更块向量原地复用率 **`66.7%`**）
-- **分层缓存与反向索引 0 脏读（A100 CUDA）**：冷启动端到端问答 `3,180.5 ms` → **L1 精确缓存命中 `0.65 ms`** → **L2 语义改写缓存命中（`sim=0.988`）`13.13 ms`**；文档微调瞬间通过 `Doc_ID -> Cache_Key` 反向索引精准级联清除过期缓存，单元测试（`pytest 3/3 passed in 5.10s`）与实测验证 **0 脏读**。
-
-### 3. 同卡 4 模型横向选型 × 3 轮稳定性评测（NVIDIA L4 · 固定统一裁判 · 180 次端到端实测）
-
-> **严格控制变量声明**：为避免跨卡延迟混比与自评偏差，以下 4 款免费开源模型全部在**同一张 `NVIDIA L4 (23,034 MiB)`、同一份冻结多模态索引**上依次独立运行（每款模型间显式 `keep_alive=0` 卸载显存并执行 1 次预热），每款重复跑 **3 轮 × 15 题分层集（共 180 次真实端到端评测）**，并由同一固定裁判 **`qwen3.8:27b`** 统一完成 144 次 RAGAS 评分。完整报告见 [`data/eval/multimodel_matrix_report.md`](data/eval/multimodel_matrix_report.md)。
+### 3. v1.0 Same-GPU 4-Model × 3-Round Matrix (NVIDIA L4 · Fixed `qwen3.8:27b` Judge · 180 Runs)
 
 | 模型 (`Ollama Tag`) | 参数量 & 量化 | 权重体积 | 事实准确率 (3轮 Mean±Std) | 单跳 / 多模态 | 双链多跳 | 时序冲突 | 拒答 / 引用 | RAGAS (F / R / CP) | L4 同卡 P50 延迟 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -92,26 +121,38 @@ flowchart TD
 | `qwen3:14b` | 14.8B `Q4_K_M` | 8.64 GB | 92.00% ± 0.00% | 100% / 100% | **100.0%** | 75.00% | 100% / 100% | 1.00 / 1.00 / 1.00 | **3,029 ms** |
 | **`qwen3.8:27b`** | 27.3B `Q4_K_M` | 16.52 GB | **100.00% ± 0.00%** | **100% / 100%** | **100.0%** | **100.0%** | **100% / 100%** | **1.00 / 1.00 / 0.999** | 6,470 ms |
 
-> **核心选型结论**：① 上游检索已将 4 款模型的单跳、多模态、拒答与引用核查全部稳定在 **100%**；② `qwen3.8:27b` 是唯一在**双链多跳 + 时序冲突**两大高难场景同时拿到 3 轮零方差 **100.00%** 的底座；③ 跨家族对比中 `gemma3:12b` 虽然参数小于 `qwen3:14b`，但受中文分词压缩率与输出冗余影响，L4 同卡 P50 延迟反而慢 **2.2 倍**；④ 线上可按上游冲突检测信号做**大小模型动态路由**（常规走 `8B/14B` 享受 `2.4–3.0s` 低延迟，触发冲突预警自动升级 `27B` 拿 `100%` 精度）。
+> Directly motivates ChronoDebias's conflict-triggered dynamic routing (`recommended_llm_tier`): standard 8B/14B (`2.4–3.0s`) for `HIGH_CONF_DIRECT` queries, escalating to flagship 27B only on `CONFLICT_ARBITRATION`. Full report: [`data/eval/multimodel_matrix_report.md`](data/eval/multimodel_matrix_report.md).
 
 ---
 
-## 🚀 快速启动
+## 🚀 Quick Start
 
-### 1. 本地一键启动（支持 Intel Arc Vulkan iGPU / CPU + Ollama）
+### 1. Run Unit & Scientific-Rigor Tests (12/12 Tests)
 ```powershell
-# 1. 生成多模态真实语料与 80 题分层评测集
-.\.venv\Scripts\python.exe scripts\build_corpus.py
-
-# 2. 运行核心工程单元测试（图片分流、双层Hash增量复用、反向索引缓存0脏读、时序冲突）
-.\.venv\Scripts\pytest.exe tests\test_core_engineering.py -v
-
-# 3. 运行 6 阶段真实消融实验与端到端性能评测
-.\.venv\Scripts\python.exe scripts\run_ablation.py
-
-# 4. 启动 FastAPI + Web X-Ray 可视化工作台 (http://127.0.0.1:8000)
-.\scripts\start_server.ps1
+.\.venv\Scripts\python.exe -m pytest tests\test_core_engineering.py tests\test_chronodebias.py -v
 ```
 
-### 2. Google Colab 云端 NVIDIA GPU (A100 / L4 / T4) 一键复现
-打开 [`notebooks/colab_nvidia_gpu_benchmark.ipynb`](notebooks/colab_nvidia_gpu_benchmark.ipynb)，在 Google Colab 中切换至 NVIDIA GPU 运行时（正式 40 题评测可将 `SMOKE_TEST_5_ITEMS` 设为 `False`）即可一键复现全套评测并在结束时自动释放显卡。
+### 2. Build PKM-EvoBench (480 Items) & Run Exp 1–6 Paper Experiments
+```powershell
+# Generate 192-doc PKM-EvoBench corpus, 480 QA items & graph stats
+.\.venv\Scripts\python.exe scripts\build_pkm_evobench.py
+
+# Run Exp 1-6 (retrieval_only with local Ollama BGE-M3 + ONNX bge-reranker-base, or fast --mode smoke)
+.\.venv\Scripts\python.exe scripts\run_paper_experiments.py --exp 1,2,3,4,5,6 --dataset pkm_evobench --mode retrieval_only --embedder ollama --reranker onnx --output-dir data/eval/paper_results
+
+# Generate 300-DPI Elsevier PDF + PNG figures in paper/figures/
+.\.venv\Scripts\python.exe scripts\plot_paper_figures.py --input-dir data/eval/paper_results --output-dir paper/figures
+
+# Export / aggregate 100-item dual-annotator blind evaluation (Cohen's & Fleiss' Kappa)
+.\.venv\Scripts\python.exe benchmarks\human_eval.py self-test
+```
+
+### 3. Launch ChronoDebias FastAPI & Interactive X-Ray Web Workbench
+```powershell
+.\scripts\start_server.ps1
+# Open http://127.0.0.1:8000 — toggle degree debiasing + gamma slider (0.0..2.0), temporal intent gate,
+# zero-metadata implicit conflict detection, inspect CRAG 4-state badges, H_conflict, deg^- hub stats, and ALCE audit.
+```
+
+### 4. Cloud GPU (Colab A100 / L4) Full Paper Reproduction
+Open [`notebooks/colab_paper_experiments.ipynb`](notebooks/colab_paper_experiments.ipynb) for full 480-query E2E + External Heterogeneous Judge runs (legacy 40-item notebook preserved at [`notebooks/colab_nvidia_gpu_benchmark.ipynb`](notebooks/colab_nvidia_gpu_benchmark.ipynb)).

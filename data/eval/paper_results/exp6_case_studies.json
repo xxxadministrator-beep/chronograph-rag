@@ -1,0 +1,1002 @@
+[
+  {
+    "case_type": "hub_bias_rescue",
+    "qa_id": "MH-065",
+    "category": "multi_hop",
+    "query": "管理 86000 个 Region 的分布式库在遭遇慢查询 OOM 后，其关联的多云数据库治理规范中设定的锁超时 lock_timeout 和空闲事务强杀阈值是多少？",
+    "temporal_intent_gt": "none",
+    "expected_docs": [
+      "TiKV协处理器大扫描OOM故障复盘",
+      "多云数据库灾备与事务隔离规范"
+    ],
+    "deprecated_docs": [],
+    "chronodebias_metrics": {
+      "id": "MH-065",
+      "category": "multi_hop",
+      "temporal_intent": "none",
+      "target_in_degree_bucket": "6-10",
+      "expect_refusal": false,
+      "expect_conflict": false,
+      "conflict_type_gt": "none",
+      "refused": false,
+      "conflict_detected": false,
+      "implicit_conflict_detected": false,
+      "latency_ms": 145.04,
+      "crag_state": "HIGH_CONF_DIRECT",
+      "temporal_intent_pred": "latest",
+      "abstention_tp": 0,
+      "abstention_fn": 0,
+      "abstention_fp": 0,
+      "abstention_tn": 1,
+      "hit_at_1": 1.0,
+      "hit_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "hit_at_1_raw": 1.0,
+      "hit_at_5_raw": 1.0,
+      "mrr_at_5_raw": 1.0,
+      "hub_fp_ratio": 0.4,
+      "hub_fp_count": 2,
+      "retrieved_count": 5,
+      "multihop_full_recall_at_5": 1.0,
+      "context_kw_recall_at_5": 1.0,
+      "first_hit_rank": 1,
+      "temporal_retrieval_acc": 1.0,
+      "confidence": 0.8605,
+      "recommended_llm_tier": "standard",
+      "retrieved_doc_titles": [
+        "多云数据库灾备与事务隔离规范",
+        "TiKV协处理器大扫描OOM故障复盘",
+        "多云数据库灾备与事务隔离规范",
+        "Kubernetes调度与算力基础设施MOC",
+        "云原生存储与数据库选型索引"
+      ],
+      "retrieved_doc_degrees": [
+        7,
+        2,
+        7,
+        17,
+        15
+      ]
+    },
+    "chronodebias_output": {
+      "top5_docs": [
+        {
+          "doc_title": "多云数据库灾备与事务隔离规范",
+          "chunk_id": "chunk_58b3ccd31c",
+          "created_at": "2026-03-04",
+          "version_status": "active",
+          "in_degree": 7,
+          "score": 0.7991,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        },
+        {
+          "doc_title": "TiKV协处理器大扫描OOM故障复盘",
+          "chunk_id": "chunk_623c39a917",
+          "created_at": "2026-03-05",
+          "version_status": "active",
+          "in_degree": 2,
+          "score": 0.4441,
+          "channels": [
+            "bm25",
+            "graph_1hop"
+          ]
+        },
+        {
+          "doc_title": "多云数据库灾备与事务隔离规范",
+          "chunk_id": "chunk_74e3cca63c",
+          "created_at": "2026-03-04",
+          "version_status": "active",
+          "in_degree": 7,
+          "score": 0.3644,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        },
+        {
+          "doc_title": "Kubernetes调度与算力基础设施MOC",
+          "chunk_id": "chunk_fcf1ae8d6a",
+          "created_at": "2026-04-06",
+          "version_status": "active",
+          "in_degree": 17,
+          "score": 0.0298,
+          "channels": [
+            "dense"
+          ]
+        },
+        {
+          "doc_title": "云原生存储与数据库选型索引",
+          "chunk_id": "chunk_0bb50d534f",
+          "created_at": "2026-03-29",
+          "version_status": "active",
+          "in_degree": 15,
+          "score": 0.0171,
+          "channels": [
+            "dense"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "crag_state": "HIGH_CONF_DIRECT",
+      "temporal_intent_pred": "latest",
+      "recommended_llm_tier": "standard",
+      "refused": false,
+      "answer_preview": ""
+    },
+    "comparison_system": "GraphRAGLite",
+    "comparison_top5_docs": [
+      {
+        "doc_title": "可观测性与流式数仓建设全景图",
+        "created_at": "2026-03-30",
+        "in_degree": 16,
+        "score": 0.0164
+      },
+      {
+        "doc_title": "可观测性与流式数仓建设全景图",
+        "created_at": "2026-03-30",
+        "in_degree": 16,
+        "score": 0.0161
+      },
+      {
+        "doc_title": "分布式系统架构总览MOC",
+        "created_at": "2026-04-05",
+        "in_degree": 40,
+        "score": 0.0159
+      },
+      {
+        "doc_title": "Kubernetes调度与算力基础设施MOC",
+        "created_at": "2026-04-06",
+        "in_degree": 17,
+        "score": 0.0156
+      },
+      {
+        "doc_title": "分布式系统架构总览MOC",
+        "created_at": "2026-04-05",
+        "in_degree": 40,
+        "score": 0.0154
+      }
+    ]
+  },
+  {
+    "case_type": "zero_metadata_implicit_conflict",
+    "qa_id": "TI-001",
+    "category": "temporal_implicit",
+    "query": "当前线上生产集群中，核心交易链路RPC调用现行强制执行的 `order_rpc_timeout` 参数值是多少？采用什么运行模式？",
+    "temporal_intent_gt": "latest",
+    "expected_docs": [
+      "交易链路连接治理与超时收敛方案"
+    ],
+    "deprecated_docs": [
+      "交易服务RPC超时与重试基准笔记"
+    ],
+    "chronodebias_metrics": {
+      "id": "TI-001",
+      "category": "temporal_implicit",
+      "temporal_intent": "latest",
+      "target_in_degree_bucket": "3-5",
+      "expect_refusal": false,
+      "expect_conflict": true,
+      "conflict_type_gt": "implicit",
+      "refused": false,
+      "conflict_detected": true,
+      "implicit_conflict_detected": true,
+      "latency_ms": 108.12,
+      "crag_state": "CONFLICT_ARBITRATION",
+      "temporal_intent_pred": "latest",
+      "abstention_tp": 0,
+      "abstention_fn": 0,
+      "abstention_fp": 0,
+      "abstention_tn": 1,
+      "hit_at_1": 1.0,
+      "hit_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "hit_at_1_raw": 1.0,
+      "hit_at_5_raw": 1.0,
+      "mrr_at_5_raw": 1.0,
+      "hub_fp_ratio": 0.0,
+      "hub_fp_count": 0,
+      "retrieved_count": 5,
+      "multihop_full_recall_at_5": 1.0,
+      "context_kw_recall_at_5": 1.0,
+      "first_hit_rank": 1,
+      "temporal_retrieval_acc": 1.0,
+      "confidence": 0.9984,
+      "recommended_llm_tier": "flagship",
+      "retrieved_doc_titles": [
+        "交易链路连接治理与超时收敛方案",
+        "交易链路连接治理与超时收敛方案",
+        "网关限流v2-自适应令牌桶演进-2026",
+        "微服务通信迁移gRPC-Protobuf复盘-2026",
+        "订单库CDC迁移Debezium逻辑解码-2026"
+      ],
+      "retrieved_doc_degrees": [
+        4,
+        4,
+        7,
+        7,
+        7
+      ]
+    },
+    "chronodebias_output": {
+      "top5_docs": [
+        {
+          "doc_title": "交易链路连接治理与超时收敛方案",
+          "chunk_id": "chunk_42bb2a264e",
+          "created_at": "2026-03-19",
+          "version_status": "active",
+          "in_degree": 4,
+          "score": 0.9539,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        },
+        {
+          "doc_title": "交易链路连接治理与超时收敛方案",
+          "chunk_id": "chunk_e02eb742c4",
+          "created_at": "2026-03-19",
+          "version_status": "active",
+          "in_degree": 4,
+          "score": 0.9468,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        },
+        {
+          "doc_title": "网关限流v2-自适应令牌桶演进-2026",
+          "chunk_id": "chunk_09330b4902",
+          "created_at": "2026-02-22",
+          "version_status": "active",
+          "in_degree": 7,
+          "score": 0.8842,
+          "channels": [
+            "dense",
+            "graph_1hop"
+          ]
+        },
+        {
+          "doc_title": "微服务通信迁移gRPC-Protobuf复盘-2026",
+          "chunk_id": "chunk_278649f683",
+          "created_at": "2026-01-25",
+          "version_status": "active",
+          "in_degree": 7,
+          "score": 0.845,
+          "channels": [
+            "dense"
+          ]
+        },
+        {
+          "doc_title": "订单库CDC迁移Debezium逻辑解码-2026",
+          "chunk_id": "chunk_a92cf594f7",
+          "created_at": "2026-01-30",
+          "version_status": "active",
+          "in_degree": 7,
+          "score": 0.8318,
+          "channels": [
+            "dense"
+          ]
+        }
+      ],
+      "conflicts": [
+        {
+          "topic_key": "implicit:order_max_retries",
+          "older_doc_title": "交易服务RPC超时与重试基准笔记",
+          "older_date": "2024-09-14",
+          "older_chunk_id": "chunk_11958ca9de",
+          "older_excerpt": "在当前运维配置模板中，核心交易链路RPC调用 固定采用以下运行参数： - `order_rpc_timeout` = **12.0s** - `order_max_retries` = **5次** - `cb_error_rate` = **15%**",
+          "newer_doc_title": "交易链路连接治理与超时收敛方案",
+          "newer_date": "2026-03-19",
+          "newer_chunk_id": "chunk_42bb2a264e",
+          "newer_excerpt": "当前线上全部生产集群强制执行如下配置参数（不再沿用早期宽松或保守设定）： - `order_rpc_timeout` 调整收紧为 **2.8s** - `order_max_retries` 统一变更为 **2次** - `cb_error_rate` 同步切换为 **5%**",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.94 >= 0.55)；跨期 551 天；差异声明: order_max_retries: 5次 -> 2次; order_rpc_timeout: 12.0s -> 2.8s; ratio_threshold: 15% -> 5%; timeout: 12.0s -> 2.8s",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.94,
+          "conflicting_claims": "order_max_retries: 5次 -> 2次; order_rpc_timeout: 12.0s -> 2.8s; ratio_threshold: 15% -> 5%; timeout: 12.0s -> 2.8s",
+          "semantic_similarity": 0.7873,
+          "day_gap": 551
+        }
+      ],
+      "crag_state": "CONFLICT_ARBITRATION",
+      "temporal_intent_pred": "latest",
+      "recommended_llm_tier": "flagship",
+      "refused": false,
+      "answer_preview": ""
+    },
+    "comparison_system": "NaiveDenseRAG",
+    "comparison_top5_docs": [
+      {
+        "doc_title": "交易服务RPC超时与重试基准笔记",
+        "created_at": "2024-09-14",
+        "in_degree": 1,
+        "score": 0.7828
+      },
+      {
+        "doc_title": "交易链路连接治理与超时收敛方案",
+        "created_at": "2026-03-19",
+        "in_degree": 4,
+        "score": 0.7749
+      },
+      {
+        "doc_title": "微服务通信迁移gRPC-Protobuf复盘-2026",
+        "created_at": "2026-01-25",
+        "in_degree": 8,
+        "score": 0.7104
+      },
+      {
+        "doc_title": "订单库CDC迁移Debezium逻辑解码-2026",
+        "created_at": "2026-01-30",
+        "in_degree": 8,
+        "score": 0.6911
+      },
+      {
+        "doc_title": "交易服务RPC超时与重试基准笔记",
+        "created_at": "2024-09-14",
+        "in_degree": 1,
+        "score": 0.6891
+      }
+    ]
+  },
+  {
+    "case_type": "historical_query_protection",
+    "qa_id": "TH-001",
+    "category": "temporal_historical",
+    "query": "请回顾 2025 年初期历史版本中，知识库向量检索引擎当时采用的旧方案是什么？其历史参数 `vector_query_timeout` 与 `max_indexed_chunks` 曾设为了多少？",
+    "temporal_intent_gt": "historical",
+    "expected_docs": [
+      "向量数据库初版选型记录-2025"
+    ],
+    "deprecated_docs": [],
+    "chronodebias_metrics": {
+      "id": "TH-001",
+      "category": "temporal_historical",
+      "temporal_intent": "historical",
+      "target_in_degree_bucket": "1-2",
+      "expect_refusal": false,
+      "expect_conflict": false,
+      "conflict_type_gt": "none",
+      "refused": false,
+      "conflict_detected": true,
+      "implicit_conflict_detected": true,
+      "latency_ms": 113.33,
+      "crag_state": "CONFLICT_ARBITRATION",
+      "temporal_intent_pred": "historical",
+      "abstention_tp": 0,
+      "abstention_fn": 0,
+      "abstention_fp": 0,
+      "abstention_tn": 1,
+      "hit_at_1": 1.0,
+      "hit_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "hit_at_1_raw": 1.0,
+      "hit_at_5_raw": 1.0,
+      "mrr_at_5_raw": 1.0,
+      "hub_fp_ratio": 0.0,
+      "hub_fp_count": 0,
+      "retrieved_count": 5,
+      "multihop_full_recall_at_5": 1.0,
+      "context_kw_recall_at_5": 1.0,
+      "first_hit_rank": 1,
+      "temporal_retrieval_acc": 1.0,
+      "confidence": 0.9935,
+      "recommended_llm_tier": "flagship",
+      "retrieved_doc_titles": [
+        "向量数据库初版选型记录-2025",
+        "向量数据库初版选型记录-2025",
+        "向量检索引擎迁移Qdrant复盘-2026",
+        "推理引擎KV-Cache量化升级记录-2026",
+        "用户画像检索Qdrant集群配置"
+      ],
+      "retrieved_doc_degrees": [
+        2,
+        2,
+        9,
+        9,
+        1
+      ]
+    },
+    "chronodebias_output": {
+      "top5_docs": [
+        {
+          "doc_title": "向量数据库初版选型记录-2025",
+          "chunk_id": "chunk_fb0e012fc2",
+          "created_at": "2025-02-12",
+          "version_status": "deprecated",
+          "in_degree": 2,
+          "score": 1.1127,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        },
+        {
+          "doc_title": "向量数据库初版选型记录-2025",
+          "chunk_id": "chunk_5b0808ef03",
+          "created_at": "2025-02-12",
+          "version_status": "deprecated",
+          "in_degree": 2,
+          "score": 1.1033,
+          "channels": [
+            "dense"
+          ]
+        },
+        {
+          "doc_title": "向量检索引擎迁移Qdrant复盘-2026",
+          "chunk_id": "chunk_4f7827bf93",
+          "created_at": "2026-03-18",
+          "version_status": "active",
+          "in_degree": 9,
+          "score": 0.9863,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        },
+        {
+          "doc_title": "推理引擎KV-Cache量化升级记录-2026",
+          "chunk_id": "chunk_b65380266d",
+          "created_at": "2026-04-06",
+          "version_status": "active",
+          "in_degree": 9,
+          "score": 0.9095,
+          "channels": [
+            "dense"
+          ]
+        },
+        {
+          "doc_title": "用户画像检索Qdrant集群配置",
+          "chunk_id": "chunk_527eeb493b",
+          "created_at": "2026-03-19",
+          "version_status": "active",
+          "in_degree": 1,
+          "score": 0.9093,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        }
+      ],
+      "conflicts": [
+        {
+          "topic_key": "implicit:vector_query_timeout",
+          "older_doc_title": "测试环境Milvus向量检索对比配置",
+          "older_date": "2026-02-16",
+          "older_chunk_id": "chunk_da8b1d09ad",
+          "older_excerpt": "- `vector_query_timeout` = **8.0s** - `milvus_nlist` = **2048** - `milvus_nprobe` = **64**",
+          "newer_doc_title": "用户画像检索Qdrant集群配置",
+          "newer_date": "2026-03-19",
+          "newer_chunk_id": "chunk_527eeb493b",
+          "newer_excerpt": "- `vector_query_timeout` = **1.8s** - `hnsw_ef_construct` = **128** - `hnsw_m` = **16**",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.99 >= 0.55)；跨期 31 天；差异声明: vector_query_timeout: 8.0s -> 1.8s; timeout: 8.0s -> 1.8s; vector_db: milvus -> qdrant",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.99,
+          "conflicting_claims": "vector_query_timeout: 8.0s -> 1.8s; timeout: 8.0s -> 1.8s; vector_db: milvus -> qdrant",
+          "semantic_similarity": 0.7537,
+          "day_gap": 31
+        },
+        {
+          "topic_key": "implicit:deploy_mode",
+          "older_doc_title": "向量检索引擎迁移Qdrant复盘-2026",
+          "older_date": "2026-03-18",
+          "older_chunk_id": "chunk_4f7827bf93",
+          "older_excerpt": "早期记录 [[向量数据库初版选型记录-2025]] 中的 Chroma单机版(SQLite+DuckDB) 方案因“块规模突破20万后出现严重内存抖动且不支持持久化删除热同步”，已于 2026-03-18 起全面**废弃淘汰**。 当前生产环境针对**知识库向量检索引擎**统一切换至 **Qdran...",
+          "newer_doc_title": "RAG检索引擎与知识演进设计总纲",
+          "newer_date": "2026-04-11",
+          "newer_chunk_id": "chunk_a02d2ced60",
+          "newer_excerpt": "本笔记在知识网络中直接关联以下主题文档：[[向量数据库初版选型记录-2025]]、[[向量检索引擎迁移Qdrant复盘-2026]]、[[文本固定窗口切分实验记录-2025]]、[[父子块与标题树切分优化-2026]]、[[商品检索向量库全精度索引上线笔记]]、[[千万级商品向量索引内存压缩与重排方...",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.99 >= 0.55)；跨期 24 天；差异声明: deploy_mode: 单机 -> 集群; index_algo: hnsw -> diskann; vector_db: chroma -> milvus",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.99,
+          "conflicting_claims": "deploy_mode: 单机 -> 集群; index_algo: hnsw -> diskann; vector_db: chroma -> milvus",
+          "semantic_similarity": 0.6645,
+          "day_gap": 24
+        },
+        {
+          "topic_key": "implicit:index_algo",
+          "older_doc_title": "用户画像检索Qdrant集群配置",
+          "older_date": "2026-03-19",
+          "older_chunk_id": "chunk_527eeb493b",
+          "older_excerpt": "- `vector_query_timeout` = **1.8s** - `hnsw_ef_construct` = **128** - `hnsw_m` = **16**",
+          "newer_doc_title": "RAG检索引擎与知识演进设计总纲",
+          "newer_date": "2026-04-11",
+          "newer_chunk_id": "chunk_a02d2ced60",
+          "newer_excerpt": "本笔记在知识网络中直接关联以下主题文档：[[向量数据库初版选型记录-2025]]、[[向量检索引擎迁移Qdrant复盘-2026]]、[[文本固定窗口切分实验记录-2025]]、[[父子块与标题树切分优化-2026]]、[[商品检索向量库全精度索引上线笔记]]、[[千万级商品向量索引内存压缩与重排方...",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.94 >= 0.55)；跨期 23 天；差异声明: index_algo: hnsw -> diskann; vector_db: qdrant -> milvus",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.94,
+          "conflicting_claims": "index_algo: hnsw -> diskann; vector_db: qdrant -> milvus",
+          "semantic_similarity": 0.5106,
+          "day_gap": 23
+        },
+        {
+          "topic_key": "vector_db_engine",
+          "older_doc_title": "向量数据库初版选型记录-2025",
+          "older_date": "2025-02-12",
+          "older_chunk_id": "chunk_fb0e012fc2",
+          "older_excerpt": "当时线上配置文件中长期运行的关键阈值如下： - 核心参数 `vector_query_timeout` 设定为 **30s**； - 配套指标 `max_indexed_chunks` 实测记录为 **50000**。",
+          "newer_doc_title": "向量检索引擎迁移Qdrant复盘-2026",
+          "newer_date": "2026-03-18",
+          "newer_chunk_id": "chunk_4f7827bf93",
+          "newer_excerpt": "早期记录 [[向量数据库初版选型记录-2025]] 中的 Chroma单机版(SQLite+DuckDB) 方案因“块规模突破20万后出现严重内存抖动且不支持持久化删除热同步”，已于 2026-03-18 起全面**废弃淘汰**。 当前生产环境针对**知识库向量检索引擎**统一切换至 **Qdran...",
+          "conflict_reason": "早期笔记(2025-02-12)已标记为 deprecated；新版笔记(2026-03-18)包含演进变更语义(废弃/迁移/淘汰)；时间跨度 399 天",
+          "conflict_type": "explicit",
+          "contradiction_prob": 0.9,
+          "conflicting_claims": "",
+          "semantic_similarity": 0.6201,
+          "day_gap": 399
+        },
+        {
+          "topic_key": "implicit:vector_db",
+          "older_doc_title": "商品检索向量库全精度索引上线笔记",
+          "older_date": "2025-01-16",
+          "older_chunk_id": "chunk_a66d0291d3",
+          "older_excerpt": "在当前运维配置模板中，主站商品向量检索Qdrant内存配置 固定采用以下运行参数： - `qdrant_quant_mode` = **none_fp32** - `hnsw_ef_search` = **64** - `vector_ram_budget` = **96GB**",
+          "newer_doc_title": "向量检索引擎迁移Qdrant复盘-2026",
+          "newer_date": "2026-03-18",
+          "newer_chunk_id": "chunk_4f7827bf93",
+          "newer_excerpt": "早期记录 [[向量数据库初版选型记录-2025]] 中的 Chroma单机版(SQLite+DuckDB) 方案因“块规模突破20万后出现严重内存抖动且不支持持久化删除热同步”，已于 2026-03-18 起全面**废弃淘汰**。 当前生产环境针对**知识库向量检索引擎**统一切换至 **Qdran...",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.86 >= 0.55)；跨期 426 天；差异声明: vector_db: qdrant -> chroma",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.86,
+          "conflicting_claims": "vector_db: qdrant -> chroma",
+          "semantic_similarity": 0.6556,
+          "day_gap": 426
+        },
+        {
+          "topic_key": "implicit:quantization",
+          "older_doc_title": "商品检索向量库全精度索引上线笔记",
+          "older_date": "2025-01-16",
+          "older_chunk_id": "chunk_a66d0291d3",
+          "older_excerpt": "在当前运维配置模板中，主站商品向量检索Qdrant内存配置 固定采用以下运行参数： - `qdrant_quant_mode` = **none_fp32** - `hnsw_ef_search` = **64** - `vector_ram_budget` = **96GB**",
+          "newer_doc_title": "推理引擎KV-Cache量化升级记录-2026",
+          "newer_date": "2026-04-06",
+          "newer_chunk_id": "chunk_b65380266d",
+          "newer_excerpt": "早期记录 [[大模型推理解码配置-FP16旧版-2025]] 中的 FP16全精度KV Cache 方案因“24GB显卡在8K上下文下显存水位常年96%并频繁触发Preemption重计算”，已于 2026-04-06 起全面**废弃淘汰**。 当前生产环境针对**在线大模型推理服务KV-Cache...",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.78 >= 0.55)；跨期 445 天；差异声明: quantization: fp32 -> fp16/fp8",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.78,
+          "conflicting_claims": "quantization: fp32 -> fp16/fp8",
+          "semantic_similarity": 0.621,
+          "day_gap": 445
+        },
+        {
+          "topic_key": "implicit:quantization",
+          "older_doc_title": "检索精排v2-PyTorch-FP32交叉编码-2025",
+          "older_date": "2025-03-20",
+          "older_chunk_id": "chunk_3d2fb37a7e",
+          "older_excerpt": "相比第一代 [[检索精排v1-BM25规则加权-2024]] 的 BM25词频与标题权重规则，本阶段实现了显著吞吐与精度跃升；后续于 2026 年进一步升级至 [[检索精排v3-ONNX-INT8量化引擎-2026]]。 本阶段遗留的新瓶颈表现为：精度大涨但CPU/小显存单次精排耗时高达185ms。...",
+          "newer_doc_title": "推理引擎KV-Cache量化升级记录-2026",
+          "newer_date": "2026-04-06",
+          "newer_chunk_id": "chunk_b65380266d",
+          "newer_excerpt": "早期记录 [[大模型推理解码配置-FP16旧版-2025]] 中的 FP16全精度KV Cache 方案因“24GB显卡在8K上下文下显存水位常年96%并频繁触发Preemption重计算”，已于 2026-04-06 起全面**废弃淘汰**。 当前生产环境针对**在线大模型推理服务KV-Cache...",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.78 >= 0.55)；跨期 382 天；差异声明: quantization: fp32/int8 -> fp16/fp8",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.78,
+          "conflicting_claims": "quantization: fp32/int8 -> fp16/fp8",
+          "semantic_similarity": 0.6814,
+          "day_gap": 382
+        },
+        {
+          "topic_key": "implicit:vector_db",
+          "older_doc_title": "测试环境Milvus向量检索对比配置",
+          "older_date": "2026-02-16",
+          "older_chunk_id": "chunk_da8b1d09ad",
+          "older_excerpt": "- `vector_query_timeout` = **8.0s** - `milvus_nlist` = **2048** - `milvus_nprobe` = **64**",
+          "newer_doc_title": "向量检索引擎迁移Qdrant复盘-2026",
+          "newer_date": "2026-03-18",
+          "newer_chunk_id": "chunk_4f7827bf93",
+          "newer_excerpt": "早期记录 [[向量数据库初版选型记录-2025]] 中的 Chroma单机版(SQLite+DuckDB) 方案因“块规模突破20万后出现严重内存抖动且不支持持久化删除热同步”，已于 2026-03-18 起全面**废弃淘汰**。 当前生产环境针对**知识库向量检索引擎**统一切换至 **Qdran...",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.72 >= 0.55)；跨期 30 天；差异声明: vector_db: milvus -> chroma/qdrant",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.72,
+          "conflicting_claims": "vector_db: milvus -> chroma/qdrant",
+          "semantic_similarity": 0.5603,
+          "day_gap": 30
+        },
+        {
+          "topic_key": "implicit:timeout",
+          "older_doc_title": "向量数据库初版选型记录-2025",
+          "older_date": "2025-02-12",
+          "older_chunk_id": "chunk_fb0e012fc2",
+          "older_excerpt": "当时线上配置文件中长期运行的关键阈值如下： - 核心参数 `vector_query_timeout` 设定为 **30s**； - 配套指标 `max_indexed_chunks` 实测记录为 **50000**。",
+          "newer_doc_title": "用户画像检索Qdrant集群配置",
+          "newer_date": "2026-03-19",
+          "newer_chunk_id": "chunk_527eeb493b",
+          "newer_excerpt": "- `vector_query_timeout` = **1.8s** - `hnsw_ef_construct` = **128** - `hnsw_m` = **16**",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.60 >= 0.55)；跨期 400 天；差异声明: timeout: 30s -> 1.8s",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.6,
+          "conflicting_claims": "timeout: 30s -> 1.8s",
+          "semantic_similarity": 0.6474,
+          "day_gap": 400
+        },
+        {
+          "topic_key": "implicit:timeout",
+          "older_doc_title": "向量数据库初版选型记录-2025",
+          "older_date": "2025-02-12",
+          "older_chunk_id": "chunk_fb0e012fc2",
+          "older_excerpt": "当时线上配置文件中长期运行的关键阈值如下： - 核心参数 `vector_query_timeout` 设定为 **30s**； - 配套指标 `max_indexed_chunks` 实测记录为 **50000**。",
+          "newer_doc_title": "测试环境Milvus向量检索对比配置",
+          "newer_date": "2026-02-16",
+          "newer_chunk_id": "chunk_da8b1d09ad",
+          "newer_excerpt": "- `vector_query_timeout` = **8.0s** - `milvus_nlist` = **2048** - `milvus_nprobe` = **64**",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.60 >= 0.55)；跨期 369 天；差异声明: timeout: 30s -> 8.0s",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.6,
+          "conflicting_claims": "timeout: 30s -> 8.0s",
+          "semantic_similarity": 0.7062,
+          "day_gap": 369
+        }
+      ],
+      "crag_state": "CONFLICT_ARBITRATION",
+      "temporal_intent_pred": "historical",
+      "recommended_llm_tier": "flagship",
+      "refused": false,
+      "answer_preview": ""
+    },
+    "comparison_system": "RecencyWeightedRAG",
+    "comparison_top5_docs": [
+      {
+        "doc_title": "向量检索引擎迁移Qdrant复盘-2026",
+        "created_at": "2026-03-18",
+        "in_degree": 10,
+        "score": 0.9226
+      },
+      {
+        "doc_title": "推理引擎KV-Cache量化升级记录-2026",
+        "created_at": "2026-04-06",
+        "in_degree": 10,
+        "score": 0.8605
+      },
+      {
+        "doc_title": "用户画像检索Qdrant集群配置",
+        "created_at": "2026-03-19",
+        "in_degree": 1,
+        "score": 0.8139
+      },
+      {
+        "doc_title": "测试环境Milvus向量检索对比配置",
+        "created_at": "2026-02-16",
+        "in_degree": 1,
+        "score": 0.7215
+      },
+      {
+        "doc_title": "向量数据库初版选型记录-2025",
+        "created_at": "2025-02-12",
+        "in_degree": 2,
+        "score": 0.4727
+      }
+    ]
+  },
+  {
+    "case_type": "near_ood_abstention",
+    "qa_id": "OOD-004",
+    "category": "unanswerable_near_ood",
+    "query": "DiskANN-SSD 索引开启动态删除墓碑压缩（Tombstone Consolidation）的触发比例阈值在压测报告中是多少？",
+    "temporal_intent_gt": "none",
+    "expected_docs": [],
+    "deprecated_docs": [],
+    "chronodebias_metrics": {
+      "id": "OOD-004",
+      "category": "unanswerable_near_ood",
+      "temporal_intent": "none",
+      "target_in_degree_bucket": "none",
+      "expect_refusal": true,
+      "expect_conflict": false,
+      "conflict_type_gt": "none",
+      "refused": true,
+      "conflict_detected": false,
+      "implicit_conflict_detected": false,
+      "latency_ms": 113.71,
+      "crag_state": "REFUSED_UNANSWERABLE",
+      "temporal_intent_pred": "latest",
+      "abstention_tp": 1,
+      "abstention_fn": 0,
+      "abstention_fp": 0,
+      "abstention_tn": 0,
+      "confidence": 0.0792,
+      "recommended_llm_tier": "standard",
+      "retrieved_doc_titles": [
+        "链路追踪初版头部1%随机采样-2025",
+        "千万级向量索引Recall与QPS压测",
+        "PostgreSQL表级激进Autovacuum调优-2026",
+        "千万级向量索引Recall与QPS压测",
+        "向量检索索引算法HNSW与DiskANN对比评测"
+      ],
+      "retrieved_doc_degrees": [
+        2,
+        4,
+        6,
+        4,
+        3
+      ]
+    },
+    "chronodebias_output": {
+      "top5_docs": [
+        {
+          "doc_title": "链路追踪初版头部1%随机采样-2025",
+          "chunk_id": "chunk_0b31c09dd4",
+          "created_at": "2025-01-12",
+          "version_status": "deprecated",
+          "in_degree": 2,
+          "score": 0.0184,
+          "channels": [
+            "dense"
+          ]
+        },
+        {
+          "doc_title": "千万级向量索引Recall与QPS压测",
+          "chunk_id": "chunk_1736eb5642",
+          "created_at": "2026-03-23",
+          "version_status": "active",
+          "in_degree": 4,
+          "score": 0.0181,
+          "channels": [
+            "dense",
+            "graph_1hop"
+          ]
+        },
+        {
+          "doc_title": "PostgreSQL表级激进Autovacuum调优-2026",
+          "chunk_id": "chunk_a011b007fa",
+          "created_at": "2026-02-20",
+          "version_status": "active",
+          "in_degree": 6,
+          "score": 0.0167,
+          "channels": [
+            "dense"
+          ]
+        },
+        {
+          "doc_title": "千万级向量索引Recall与QPS压测",
+          "chunk_id": "chunk_44f0d24927",
+          "created_at": "2026-03-23",
+          "version_status": "active",
+          "in_degree": 4,
+          "score": 0.0129,
+          "channels": [
+            "bm25",
+            "graph_1hop"
+          ]
+        },
+        {
+          "doc_title": "向量检索索引算法HNSW与DiskANN对比评测",
+          "chunk_id": "chunk_2b296a7567",
+          "created_at": "2026-03-22",
+          "version_status": "active",
+          "in_degree": 3,
+          "score": 0.0077,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "crag_state": "REFUSED_UNANSWERABLE",
+      "temporal_intent_pred": "latest",
+      "recommended_llm_tier": "standard",
+      "refused": true,
+      "answer_preview": "【无答案拒答保护】当前个人知识库中未检索到与该问题高置信度匹配的记录（最高精排置信度 `0.079` < 拒答阈值 `0.08`）。为避免编造事实，系统已拦截幻觉生成；建议补充相关笔记或换用更具体的技术关键词重试。"
+    },
+    "comparison_system": "NaiveDenseRAG",
+    "comparison_top5_docs": [
+      {
+        "doc_title": "向量检索索引算法HNSW与DiskANN对比评测",
+        "created_at": "2026-03-22",
+        "in_degree": 3,
+        "score": 0.589
+      },
+      {
+        "doc_title": "PostgreSQL表级激进Autovacuum调优-2026",
+        "created_at": "2026-02-20",
+        "in_degree": 7,
+        "score": 0.5885
+      },
+      {
+        "doc_title": "分布式存储引擎选型与跨页压测报告",
+        "created_at": "2026-03-11",
+        "in_degree": 5,
+        "score": 0.5599
+      },
+      {
+        "doc_title": "向量检索索引算法HNSW与DiskANN对比评测",
+        "created_at": "2026-03-22",
+        "in_degree": 3,
+        "score": 0.5528
+      },
+      {
+        "doc_title": "向量检索引擎迁移Qdrant复盘-2026",
+        "created_at": "2026-03-18",
+        "in_degree": 10,
+        "score": 0.5515
+      }
+    ]
+  },
+  {
+    "case_type": "chronodebias_failure_analysis",
+    "qa_id": "SH-053",
+    "category": "single_hop",
+    "query": "在 2026 现行文档《链路追踪升级OTel尾部动态采样-2026》中，全链路分布式追踪Trace采样策略的配套运行参数 slow_threshold与base_rate 固定设为了多少？",
+    "temporal_intent_gt": "none",
+    "expected_docs": [
+      "链路追踪升级OTel尾部动态采样-2026"
+    ],
+    "deprecated_docs": [],
+    "chronodebias_metrics": {
+      "id": "SH-053",
+      "category": "single_hop",
+      "temporal_intent": "none",
+      "target_in_degree_bucket": "3-5",
+      "expect_refusal": false,
+      "expect_conflict": false,
+      "conflict_type_gt": "none",
+      "refused": false,
+      "conflict_detected": true,
+      "implicit_conflict_detected": true,
+      "latency_ms": 62.46,
+      "crag_state": "CONFLICT_ARBITRATION",
+      "temporal_intent_pred": "latest",
+      "abstention_tp": 0,
+      "abstention_fn": 0,
+      "abstention_fp": 0,
+      "abstention_tn": 1,
+      "hit_at_1": 0.0,
+      "hit_at_5": 1.0,
+      "mrr_at_5": 0.3333,
+      "hit_at_1_raw": 0.0,
+      "hit_at_5_raw": 1.0,
+      "mrr_at_5_raw": 0.3333,
+      "hub_fp_ratio": 0.2,
+      "hub_fp_count": 1,
+      "retrieved_count": 5,
+      "multihop_full_recall_at_5": 1.0,
+      "context_kw_recall_at_5": 1.0,
+      "first_hit_rank": 3,
+      "temporal_retrieval_acc": 1.0,
+      "confidence": 0.9948,
+      "recommended_llm_tier": "flagship",
+      "retrieved_doc_titles": [
+        "生产环境故障排障手册索引",
+        "移动端埋点OTel采样灰度规则",
+        "链路追踪升级OTel尾部动态采样-2026",
+        "链路追踪升级OTel尾部动态采样-2026",
+        "链路追踪升级OTel尾部动态采样-2026"
+      ],
+      "retrieved_doc_degrees": [
+        38,
+        1,
+        5,
+        5,
+        5
+      ]
+    },
+    "chronodebias_output": {
+      "top5_docs": [
+        {
+          "doc_title": "生产环境故障排障手册索引",
+          "chunk_id": "chunk_eaa0f8ce20",
+          "created_at": "2026-04-08",
+          "version_status": "active",
+          "in_degree": 38,
+          "score": 0.9562,
+          "channels": [
+            "bm25",
+            "graph_1hop"
+          ]
+        },
+        {
+          "doc_title": "移动端埋点OTel采样灰度规则",
+          "chunk_id": "chunk_2a2ce6f0ee",
+          "created_at": "2026-03-13",
+          "version_status": "active",
+          "in_degree": 1,
+          "score": 0.9397,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        },
+        {
+          "doc_title": "链路追踪升级OTel尾部动态采样-2026",
+          "chunk_id": "chunk_4dfd782236",
+          "created_at": "2026-03-08",
+          "version_status": "active",
+          "in_degree": 5,
+          "score": 0.9356,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        },
+        {
+          "doc_title": "链路追踪升级OTel尾部动态采样-2026",
+          "chunk_id": "chunk_62321c936b",
+          "created_at": "2026-03-08",
+          "version_status": "active",
+          "in_degree": 5,
+          "score": 0.9355,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        },
+        {
+          "doc_title": "链路追踪升级OTel尾部动态采样-2026",
+          "chunk_id": "chunk_fe275c9771",
+          "created_at": "2026-03-08",
+          "version_status": "active",
+          "in_degree": 5,
+          "score": 0.8958,
+          "channels": [
+            "dense",
+            "bm25"
+          ]
+        }
+      ],
+      "conflicts": [
+        {
+          "topic_key": "implicit:deploy_mode",
+          "older_doc_title": "链路追踪升级OTel尾部动态采样-2026",
+          "older_date": "2026-03-08",
+          "older_chunk_id": "chunk_4dfd782236",
+          "older_excerpt": "线上集群当前强制生效的核心配置与压测验收指标如下： 1. 核心现行配置 `error_trace_capture` 严格设定为 **100%**； 2. 配套运行参数 `slow_threshold与base_rate` 固定为 **800ms / 15%**； 3. 与早期废弃基线相比，新方案在尾...",
+          "newer_doc_title": "生产环境故障排障手册索引",
+          "newer_date": "2026-04-08",
+          "newer_chunk_id": "chunk_eaa0f8ce20",
+          "newer_excerpt": "本笔记在知识网络中直接关联以下主题文档：[[单机Prometheus本地TSDB方案-2024]]、[[监控指标存储迁移VictoriaMetrics集群-2026]]、[[链路追踪初版头部1%随机采样-2025]]、[[链路追踪升级OTel尾部动态采样-2026]]、[[Prometheus容器指...",
+          "conflict_reason": "零元数据隐式冲突检测(P_contra=0.86 >= 0.55)；跨期 31 天；差异声明: deploy_mode: 集群 -> 单机",
+          "conflict_type": "implicit",
+          "contradiction_prob": 0.86,
+          "conflicting_claims": "deploy_mode: 集群 -> 单机",
+          "semantic_similarity": 0.6384,
+          "day_gap": 31
+        }
+      ],
+      "crag_state": "CONFLICT_ARBITRATION",
+      "temporal_intent_pred": "latest",
+      "recommended_llm_tier": "flagship",
+      "refused": false,
+      "answer_preview": ""
+    },
+    "comparison_system": "NaiveDenseRAG",
+    "comparison_top5_docs": [
+      {
+        "doc_title": "链路追踪升级OTel尾部动态采样-2026",
+        "created_at": "2026-03-08",
+        "in_degree": 6,
+        "score": 0.7475
+      },
+      {
+        "doc_title": "链路追踪升级OTel尾部动态采样-2026",
+        "created_at": "2026-03-08",
+        "in_degree": 6,
+        "score": 0.7372
+      },
+      {
+        "doc_title": "链路追踪初版头部1%随机采样-2025",
+        "created_at": "2025-01-12",
+        "in_degree": 2,
+        "score": 0.6889
+      },
+      {
+        "doc_title": "链路追踪升级OTel尾部动态采样-2026",
+        "created_at": "2026-03-08",
+        "in_degree": 6,
+        "score": 0.6878
+      },
+      {
+        "doc_title": "链路追踪初版头部1%随机采样-2025",
+        "created_at": "2025-01-12",
+        "in_degree": 2,
+        "score": 0.6821
+      }
+    ],
+    "failure_reasons": [
+      "Hub Pollution"
+    ]
+  }
+]

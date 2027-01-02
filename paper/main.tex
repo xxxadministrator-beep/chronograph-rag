@@ -1,0 +1,135 @@
+%% ============================================================================
+%% ChronoDebias — Elsevier Journal Manuscript (IP&M / KBS Submission Template)
+%% Switch between review preprint (submission) and final two-column layout:
+%%   Submission (single-column, 12pt): \documentclass[preprint,12pt,authoryear]{elsarticle}
+%%   Compact 3p review:                \documentclass[review,3p,times,authoryear]{elsarticle}
+%%   Final 5p two-column preview:      \documentclass[final,5p,times,twocolumn,authoryear]{elsarticle}
+%% ============================================================================
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+
+% Target journal toggle (uncomment KBS line if submitting to Knowledge-Based Systems)
+\journal{Information Processing \& Management}
+% \journal{Knowledge-Based Systems}
+
+% --- Core Math & Typography ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+% --- Tables & Figures ---
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{makecell}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+
+% --- Algorithms ---
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% --- Hyperlinks (load last) ---
+\usepackage{url}
+\usepackage[colorlinks=true,citecolor=blue!60!black,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+% Defensive fallback for older TeX distributions lacking elsarticle's highlights env
+\makeatletter
+\@ifundefined{highlights}{\newenvironment{highlights}{\begin{itemize}}{\end{itemize}}}{}
+\makeatother
+
+% --- Custom Semantic Macros ---
+\newcommand{\sys}{\textsc{ChronoDebias}}
+\newcommand{\bench}{\textsc{PKM-EvoBench}}
+\newcommand{\degin}{\deg^{-}}
+\newcommand{\degout}{\deg^{+}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\I}{\mathbb{I}}
+\newcommand{\tbd}[1]{\textcolor{orange!75!black}{\texttt{[TBD: #1]}}}
+\newcommand{\cmark}{\checkmark}
+\newcommand{\xmark}{$\times$}
+\newcommand{\pmark}{$\triangle$}
+
+% Theorem / Proposition environments
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+
+\begin{document}
+
+\begin{frontmatter}
+
+%% Primary title (Information Processing & Management)
+%% Alternative title for Knowledge-Based Systems:
+%% "ChronoDebias: Degree-Debiased Graph Retrieval and Conflict-Aware Adaptation
+%%  for Evolving Personal Knowledge Bases"
+\title{Mitigating Hub Bias and Temporal Conflicts in Evolving Personal Knowledge Graphs for Retrieval-Augmented Generation}
+
+%% Double-blind / anonymized author block (replace upon camera-ready acceptance)
+\author[aff1]{Anonymous Author(s)\corref{cor1}}
+\cortext[cor1]{Corresponding author. Code, benchmark construction scripts, and reproducibility artifacts will be released publicly upon acceptance.}
+\affiliation[aff1]{organization={Department of Computer Science and Information Systems},
+            addressline={Double-Blind Review Copy},
+            city={City},
+            country={Country}}
+
+%% ============================================================================
+%% Structured Abstract (IP&M / KBS Q1 Standard)
+%% ============================================================================
+\begin{abstract}
+\noindent\textbf{Background and Motivation:}
+Personal Knowledge Management (PKM) repositories---comprising interlinked Markdown notes, technical reports, and visual artifacts---form continuously evolving personal knowledge graphs (PKGs) characterized by skewed hyperlink topologies and undocumented version updates. Existing Retrieval-Augmented Generation (RAG) and GraphRAG architectures assume static corpora or uniform graph propagation, inducing two coupled failure modes: (i) \emph{hub-node pollution}, where high-in-degree index notes (Maps of Content) hijack one-hop link expansion and displace fine-grained leaf evidence; and (ii) \emph{temporal conflict blind spots}, where unlabeled cross-period contradictions persist undetected while unconditional recency weighting degrades legitimate historical queries.
+
+\noindent\textbf{Methodology:}
+We propose \sys{}, a lightweight, non-parametric framework for evolving multimodal PKGs that addresses these failures through three formal mechanisms: (1) \emph{Degree-Debiased Bidirectional Graph Retrieval}, combining inverse-logarithmic incoming-degree damping with zero-overhead stored-vector cosine semantic gating; (2) \emph{Temporal Intent Gating and Zero-Metadata Implicit Conflict Resolution}, which classifies query temporal intent (latest, historical, or diachronic) to modulate exponential recency decay and detects cross-period contradictions via semantic-temporal pairing and claim-level contradiction scoring without relying on manual deprecation tags; and (3) a \emph{Conflict-Aware Corrective RAG (CRAG) State Machine}, governing four execution states using retrieval confidence and evidence conflict entropy, coupled with dynamic model-tier routing and sentence-level citation verification. To sustain frequent edits without graph-wide LLM re-indexing, \sys{} integrates two-level SHA-256 incremental synchronization with reverse-indexed cache invalidation and cost-aware multimodal image triage.
+
+\noindent\textbf{Evaluation and Contributions:}
+We introduce \bench{}, a 480-query multimodal evolving-PKG benchmark engineered with power-law WikiLink topologies, lexical near-twin distractors, zero-metadata implicit conflicts, historical/diachronic queries, and in-domain near-out-of-distribution (near-OOD) unanswerable items, alongside unified adaptations of MultiHop-RAG and TimeQA. Across all 480 queries of \bench{} (\texttt{BGE-M3} + ONNX \texttt{bge-reranker-base}), \sys{} significantly outperforms five external baselines ($p<0.01$ vs.\ Naive Dense, Recency-Weighted, Standard CRAG, and GraphRAG-Lite), achieving 85.3\% Hit@1, 99.5\% Hit@5, 0.915 MRR@5, 82.2\% Multi-Hop Full Recall@5, 87.5\% Macro Temporal Accuracy (100.0\% on explicit latest, zero-metadata implicit latest, and historical queries where unconditional recency weighting collapses to 0.0\%), 98.3\% zero-metadata implicit conflict recall, and 0.676 Near-OOD Abstention F1 while reusing 83.3\%--83.6\% of chunk vectors under 10\%--50\% corpus edits with zero LLM indexing tokens. On public Wikipedia TimeQA, \sys{} achieves the highest Hit@5 (91.2\%), lowest Hub-FPR (14.7\%), and highest Macro Temporal Accuracy (84.2\% vs.\ 77.7\% for baselines). End-to-end 27B generative faithfulness, heterogeneous judge, and dual-annotator blind review cells remain wired to our reproducible cloud A100 pipeline.
+\end{abstract}
+
+%% ============================================================================
+%% Elsevier Research Highlights (REQUIRED by IP&M & KBS: 3-5 bullets, <=85 chars)
+%% Character lengths verified strictly <= 80 characters including spaces.
+%% ============================================================================
+\begin{highlights}
+\item Degree-debiased bidirectional graph retrieval mitigates hub pollution in PKGs.
+\item Temporal intent gating separates latest, historical, and diachronic queries.
+\item Zero-metadata conflict detection identifies contradictions without version tags.
+\item Conflict-aware CRAG routes high-entropy evidence and enforces honest citations.
+\item PKM-EvoBench evaluates 480 evolving multimodal, multi-hop, and near-OOD queries.
+\end{highlights}
+
+\begin{keyword}
+Personal knowledge graphs \sep
+Retrieval-augmented generation \sep
+Hub bias mitigation \sep
+Temporal intent gating \sep
+Implicit knowledge conflict \sep
+Adaptive abstention
+\end{keyword}
+
+\end{frontmatter}
+
+%% ============================================================================
+%% Manuscript Sections
+%% ============================================================================
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_methodology}
+\input{sections/04_experimental_setup}
+\input{sections/05_results_analysis}
+\input{sections/06_discussion_conclusion}
+
+%% ============================================================================
+%% Bibliography (Elsevier Harvard author-year style)
+%% ============================================================================
+\bibliographystyle{elsarticle-harv}
+\bibliography{references}
+
+\end{document}

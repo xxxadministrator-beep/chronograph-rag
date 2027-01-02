@@ -1,0 +1,59 @@
+\section{Related Work}
+\label{sec:related_work}
+
+Our work sits at the intersection of three active research streams in information retrieval and knowledge-based systems: (i) graph-enhanced and multi-hop RAG alongside hubness bias in structured retrieval, (ii) temporal question answering and knowledge conflict resolution, and (iii) adaptive retrieval control, selective abstention, and verifiable citation generation.
+
+\subsection{Graph-Enhanced RAG, Multi-Hop Retrieval, and Hubness Bias}
+\label{sec:rw_graph}
+
+Standard RAG pipelines retrieve flat passages via sparse lexical matching such as BM25 \citep{robertson2009bm25}, dense bi-encoders \citep{karpukhin2020dpr,chen2024bgem3,xiao2024cpack}, hybrid Reciprocal Rank Fusion (RRF) \citep{cormack2009rrf}, and cross-encoder reranking \citep{nogueira2019monobert}, before conditioning a generator \citep{lewis2020rag,izacard2021fid}. While effective for single-hop factoid lookup, flat chunking struggles when evidence spans multiple linked documents \citep{yang2018hotpotqa,tang2024multihoprag} or when long contexts induce positional degradation \citep{liu2024lost}. Iterative reasoning frameworks such as IRCoT \citep{trivedi2023ircot} and tree-structured summarization methods such as RAPTOR \citep{sarthi2024raptor} partially bridge multi-document dispersion, but at the cost of repeated LLM calls or static hierarchical abstractions.
+
+To capture explicit relational structure, recent Graph-Enhanced RAG architectures construct or exploit document and entity graphs. Microsoft GraphRAG \citep{edge2024graphrag} extracts entity-relation graphs via LLMs and generates hierarchical community summaries for global sense-making, whereas LightRAG \citep{guo2025lightrag} accelerates retrieval via dual-level (local entity and global thematic) graph indexing with incremental entity merging. Neurobiologically inspired HippoRAG \citep{gutierrez2024hipporag} and HippoRAG~2 \citep{gutierrez2025hipporag2} apply Personalized PageRank (PPR) \citep{brin1998pagerank,haveliwala2002pagerank} over extracted triple-passage graphs to support associative multi-hop memory, while G-Retriever \citep{he2024gretriever} formulates textual subgraph selection via the Prize-Collecting Steiner Tree problem. However, these approaches face two limitations in evolving PKGs: (1) they rely heavily on LLM triple extraction during indexing, incurring prohibitive token latency under frequent local edits; and (2) they do not explicitly isolate topological \emph{hub-node pollution} in user-authored hypertext graphs.
+
+In network analysis and high-dimensional IR, degree and hubness skew are well-documented phenomena. \citet{radovanovic2010hubs} demonstrated that concentration of measure creates ``hub'' points appearing disproportionately in $k$-nearest-neighbor lists. In hyperlink and social graphs, \citet{adamic2003friends} penalized shared high-degree neighbors by inverse logarithmic degree $1 / \log \deg(v)$ when predicting link specificity, and spectral Graph Convolutional Networks \citep{kipf2017gcn} apply symmetric degree normalization $\tilde{D}^{-1/2}\tilde{A}\tilde{D}^{-1/2}$ to prevent high-degree nodes from dominating message passing. \sys{} adapts inverse-logarithmic incoming-degree damping directly to bidirectional WikiLink RAG expansion and couples it with zero-overhead stored-vector semantic gating, neutralizing generic MOC hubs without suppressing genuine low-degree multi-hop bridges.
+
+\subsection{Temporal QA, Evolving Corpora, and Knowledge Conflicts}
+\label{sec:rw_temporal}
+
+Time-aware information retrieval originally incorporated document timestamps into retrieval priors via exponential time-based language models \citep{li2003timebased} and temporal query-intent taxonomies \citep{kanhabua2015temporalir}. In the LLM era, temporal fragility has been benchmarked across encyclopedic and web-scale settings by TimeQA \citep{chen2021timeqa}, TempLAMA \citep{dhingra2022templama}, RealTime QA \citep{kasai2023realtimeqa}, and FreshLLMs \citep{vu2024freshllms}. These studies confirm that parametric model weights rapidly become stale and that naive retrieval conflates facts valid across disjoint validity intervals.
+
+Parallel research on \emph{knowledge conflicts} \citep{xu2024conflictssurvey} categorizes contradictions into context--memory conflicts \citep{xie2024chameleon,wu2024clasheval,jin2024tugofwar} and inter-context conflicts among retrieved passages \citep{chen2022conflicts,wang2025astuterag}. Astute RAG \citep{wang2025astuterag} consolidates internal and external evidence through iterative source-aware prompting, while \citet{chen2022conflicts} calibrate models to abstain or reflect disagreement under conflicting passages. Very recently, temporal graph RAG frameworks have begun modeling evolving facts explicitly: Zep \citep{rasmussen2025zep} maintains bi-temporal agent memory graphs; T-GRAG \citep{li2025tgrag} decomposes temporal queries over dynamic timestamped subgraphs to reduce redundancy; TG-RAG \citep{han2025temporalgraphrag} builds bi-level temporal and hierarchical time-summary graphs for incremental updates; STAR-RAG \citep{zhu2025starrag} propagates temporal rules over summarized graphs; and TimelyRAG \citep{nam2026timelyrag} models overlapping-evolving regulatory amendments by separating insertion time from event time.
+
+Despite these advances, three gaps remain critical for personal knowledge graphs. First, LLM-constructed temporal knowledge graphs (T-GRAG, TG-RAG, Zep) require costly triple extraction on every note revision, whereas PKM repositories already encode native document timestamps and Markdown hyperlinks. Second, few methods handle \emph{zero-metadata implicit conflicts} where contradictory engineering notes lack any shared schema, version link, or deprecation label. Third, recency-weighted retrievers typically apply fixed time decay, failing to condition temporal weighting on whether the user's query expresses a \emph{latest}, \emph{historical}, or \emph{diachronic} intent.
+
+\subsection{Adaptive Retrieval Control, Abstention, and Citation Verifiability}
+\label{sec:rw_adaptive}
+
+Static retrieve-then-generate pipelines blindly feed low-relevance or contradictory evidence to the LLM. Adaptive RAG frameworks introduce dynamic control loops: FLARE \citep{jiang2023flare} triggers mid-generation retrieval when token probabilities drop; \citet{ma2023rewrite} optimize query rewriting for downstream retrieval; Adaptive-RAG \citep{jeong2024adaptiverag} routes queries across zero-, single-, and multi-step retrieval based on predicted complexity; Self-RAG \citep{asai2024selfrag} fine-tunes special reflection tokens to critique retrieval utility and support; and Corrective RAG (CRAG) \citep{yan2024crag} employs a lightweight retrieval evaluator to categorize evidence into \emph{Correct}, \emph{Ambiguous}, and \emph{Incorrect} regimes, triggering query refinement or external web search.
+
+However, CRAG assumes that external web search is available and desirable---an assumption violated in privacy-sensitive local PKMs, where knowledge outside the repository must trigger calibrated \emph{abstention} rather than web fallback \citep{kamath2020selective,feng2024abstain,wen2025abstention}. Moreover, standard CRAG evaluates retrieval solely via unidimensional relevance confidence, ignoring whether high-relevance passages mutually contradict one another. Finally, verifiable generation benchmarks such as ALCE \citep{gao2023alce}, generative search verifiability audits \citep{liu2023verifiability}, and automated RAG evaluation frameworks such as RAGAS \citep{es2024ragas} show that LLMs frequently emit unsupported or fabricated citations, underscoring the need for strict sentence-level attribution auditing paired with unbiased heterogeneous LLM-as-a-Judge protocols \citep{zheng2023judge}.
+
+\subsection{Comparative Positioning}
+\label{sec:rw_matrix}
+
+Table~\ref{tab:related_matrix} synthesizes the structural, temporal, and operational capabilities of \sys{} relative to representative state-of-the-art frameworks across six core dimensions required by evolving PKGs. To our knowledge, \sys{} is the first non-parametric framework to unify explicit incoming-degree hub debiasing, query-conditioned temporal intent gating, zero-metadata implicit conflict arbitration, conflict-aware closed-world CRAG abstention, and sub-second chunk-level incremental synchronization without requiring LLM-driven graph extraction.
+
+\begin{table*}[t]
+\centering
+\caption{Comparative feature matrix positioning \sys{} against representative Graph-Enhanced RAG, Adaptive RAG, and Temporal RAG frameworks across six evolving-PKG dimensions. \cmark: natively supported; \pmark: partially addressed or requires external metadata/web/LLM extraction; \xmark: not supported.}
+\label{tab:related_matrix}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{l >{\centering\arraybackslash}p{1.65cm} >{\centering\arraybackslash}p{1.65cm} >{\centering\arraybackslash}p{1.75cm} >{\centering\arraybackslash}p{1.75cm} >{\centering\arraybackslash}p{1.75cm} >{\centering\arraybackslash}X}
+\toprule
+\textbf{Framework} & \textbf{Hub / Degree Debiasing} & \textbf{Temporal Intent Gating} & \textbf{Zero-Metadata Conflict Det.} & \textbf{Conflict-Aware CRAG / Abstain} & \textbf{Zero-LLM-Cost Graph Sync} & \textbf{Multimodal Triage (OCR/VLM)} \\
+\midrule
+Microsoft GraphRAG \citep{edge2024graphrag} & \xmark & \xmark & \xmark & \xmark & \xmark~(LLM) & \xmark \\
+LightRAG \citep{guo2025lightrag} & \xmark & \xmark & \xmark & \xmark & \pmark~(LLM merge) & \xmark \\
+HippoRAG~2 \citep{gutierrez2025hipporag2} & \pmark~(PPR) & \xmark & \xmark & \xmark & \xmark~(LLM) & \xmark \\
+Standard CRAG \citep{yan2024crag} & \xmark & \xmark & \xmark & \pmark~(Web) & N/A & \xmark \\
+Recency-Weighted RAG \citep{li2003timebased} & \xmark & \xmark~(Fixed) & \xmark & \xmark & N/A & \xmark \\
+T-GRAG \citep{li2025tgrag} & \xmark & \pmark~(Decomp.) & \pmark~(KG) & \xmark & \xmark~(LLM) & \xmark \\
+TG-RAG \citep{han2025temporalgraphrag} & \xmark & \pmark~(TimeGraph) & \pmark~(KG) & \xmark & \pmark~(Subtree) & \xmark \\
+TimelyRAG \citep{nam2026timelyrag} & \xmark & \cmark~(Event/Ins.) & \pmark~(Overlap) & \xmark & N/A & \xmark \\
+\midrule
+\textbf{\sys{} (Ours)} & \textbf{\cmark} & \textbf{\cmark} & \textbf{\cmark} & \textbf{\cmark} & \textbf{\cmark} & \textbf{\cmark} \\
+\bottomrule
+\end{tabularx}
+\end{table*}

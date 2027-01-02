@@ -1,0 +1,27 @@
+% Auto-synced by scripts/sync_paper_from_results.py
+\begin{table*}[t]
+\centering
+\caption{Incremental update efficiency across corpus edit fractions (10\%--50\% on 192 \bench{} documents using local \texttt{BGE-M3}) and dynamic LLM routing profile (Exp~5). All latency measurements within each panel are strictly scoped to identical hardware and quantization settings.}
+\label{tab:exp5_efficiency}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Regime / Configuration} & \textbf{Update / E2E Latency} & \textbf{Embed Calls} & \textbf{Chunk Reuse} & \textbf{LLM Index Tokens} & \textbf{Flagship Route} & \textbf{Overall Acc} \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel A: Incremental Corpus Evolution Efficiency (10\% / 30\% / 50\% Document Edits, Real BGE-M3)}} \\
+Naive Dense RAG (Doc-Level Re-Index) & 16.9s / 59.5s / 98.7s & 111 / 347 / 577 & 0.0\% & 0 & N/A & --- \\
+GraphRAG-Lite (Entity Graph Re-Sync) & 1209.9s$^{\dagger}$ / 100.9s / 150.3s & 465 / 947 / 1,177 & 0.0\% & 134.4K / 357.1K / 550.3K & N/A & --- \\
+\textbf{\sys{} (2-Level SHA-256 Sync)} & \textbf{6.6s / 21.8s / 59.6s} & \textbf{19 / 58 / 96} & \textbf{83.3\% / 83.6\% / 83.4\%} & \textbf{0} & N/A & --- \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel B: Same-GPU Single-Tier vs.\ Conflict-Triggered Dynamic Routing (NVIDIA L4 / A100, Q4\_K\_M)}} \\
+Static \texttt{qwen3:8b} (Standard Only) & \tbd{Full A100} & N/A & N/A & N/A & 0.0\% & \tbd{Full A100} \\
+Static \texttt{gemma3:12b} & \tbd{Full A100} & N/A & N/A & N/A & 0.0\% & \tbd{Full A100} \\
+Static \texttt{qwen3:14b} & \tbd{Full A100} & N/A & N/A & N/A & 0.0\% & \tbd{Full A100} \\
+Static \texttt{qwen3.8:27b} (Flagship Only) & \tbd{Full A100} & N/A & N/A & N/A & 100.0\% & \tbd{Full A100} \\
+\textbf{\sys{} Dynamic Routing (8B/14B $\to$ 27B)} & \tbd{Full A100} & N/A & N/A & N/A & \textbf{69.2\% (332/480)} & \tbd{Full A100} \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize $^{\dagger}$Includes first-pass cold embedding of newly synthesized entity descriptions at 10\% edit; subsequent edits reuse cached entity embeddings.}
+\end{tabular}
+\end{table*}

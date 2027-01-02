@@ -1,0 +1,155 @@
+\section{Results and Analysis}
+\label{sec:results}
+
+We organize our empirical evaluation around six research questions (RQ1--RQ6) corresponding directly to Experiments~1--6 in our reproducible runner (\texttt{scripts/run\_paper\_experiments.py}). All retrieval, hub-debiasing, temporal robustness, zero-metadata conflict detection, near-OOD abstention, incremental evolution efficiency, and error-taxonomy tables and figures (Tables~\ref{tab:exp1_main}--\ref{tab:exp6_error_taxonomy}, Figures~\ref{fig:exp3_hub_bias}--\ref{fig:exp6_errors}) report \textbf{verified full-scale empirical results} executed with \texttt{Ollama:bge-m3} (1024-d) and ONNX \texttt{BAAI/bge-reranker-base} under strict \texttt{use\_cache=False} and \texttt{allow\_oracle\_topic\_lookup=False} controls across all 480 queries of \bench{}, plus stratified $N=80$ public external-validity evaluations on MultiHop-RAG (104 real news articles) and TimeQA (1,268 timestamped Wikipedia passages). In strict adherence to scientific reporting integrity, cloud GPU end-to-end 27B generative metrics, heterogeneous LLM-as-a-Judge scores, and 100-item human blind-review aggregates (Table~\ref{tab:human_eval}) remain explicitly marked \tbd{A100 E2E} / \tbd{Human} pending execution in our packaged Colab A100/L4 notebook (\texttt{notebooks/colab\_paper\_experiments.ipynb}).
+
+\subsection{RQ1: Overall Effectiveness Against External Baselines (Exp~1)}
+\label{sec:res_rq1}
+
+\textbf{Research Question 1:} \emph{Does \sys{} significantly outperform flat dense, sparse+rerank, corrective, recency-weighted, and graph-based RAG baselines across retrieval accuracy, multi-hop completeness, temporal precision, and near-OOD abstention on \bench{}, MultiHop-RAG, and TimeQA?}
+
+Table~\ref{tab:exp1_main} summarizes the main comparison across all five external baselines and \sys{}.
+
+\input{tables/table_exp1_main}
+
+\paragraph{Key Findings on \bench{} (Panel~A, $N=480$).}
+Three decisive results emerge from the full 480-query \texttt{BGE-M3} evaluation:
+\begin{enumerate}
+  \item \emph{De-saturation and Significant Overall Superiority:} \bench{} breaks the ceiling effect of small toy corpora: Naive Dense RAG and GraphRAG-Lite drop to $73.8\%$ Hit@1, $0.843$ MRR@5, and only $53.3\%$ Multi-Hop Full Recall@5. \sys{} reaches \textbf{$85.3\%$ Hit@1}, \textbf{$99.5\%$ Hit@5}, \textbf{$0.915$ MRR@5}, and \textbf{$82.2\%$ Multi-Hop Full Recall@5}, outperforming Naive Dense RAG ($+11.5$ pp Hit@1, $+28.9$ pp MH-Rec@5), Recency-Weighted RAG ($+14.7$ pp Hit@1), Standard CRAG ($+5.8$ pp Hit@1), and GraphRAG-Lite ($+11.5$ pp Hit@1) at $p < 0.01$ under both paired $t$-test and Wilcoxon signed-rank test, and outperforming BM25 + Cross-Encoder ($+4.8$ pp Hit@1) at $p < 0.05$.
+  \item \emph{Joint Temporal and Abstention Dominance:} Across the four temporal regimes, \sys{} reaches \textbf{$87.5\%$ Macro Temporal Accuracy}, outperforming every baseline by $+17.5$ to $+41.3$ percentage points ($p<0.01$ across all five baselines). On the 45 hard in-domain Near-OOD queries, \sys{} attains \textbf{$0.676$ Abstention F1} versus $0.500$ for Standard CRAG and $0.000$ for the four non-abstaining baselines, while uniquely achieving $0.418$ zero-metadata Implicit Conflict F1 ($0.000$ for all external baselines).
+  \item \emph{Honest Hub-FPR Trade-off vs.\ Non-Graph Retrievers:} BM25 + Cross-Encoder ($4.0\%$) and Standard CRAG ($4.7\%$) exhibit lower raw Hub-FPR than \sys{} ($6.6\%$) simply because they perform no graph expansion and therefore pay a heavy penalty in multi-hop completeness ($76.7\%$ and $70.0\%$ vs.\ $82.2\%$). Among graph-expanding retrievers, \sys{} reduces Hub-FPR relative to both GraphRAG-Lite ($7.9\%$) and its own un-debiased variant ($8.3\%$, Exp~2).
+\end{enumerate}
+
+\paragraph{External Validity on Public Benchmarks (Panel~B, MultiHop-RAG \& TimeQA).}
+Cross-corpus transfer reveals both strong generalization and a concrete calibration lesson:
+(i) On real Wikipedia \textbf{TimeQA} (1,268 passages, 10,806 edges), \sys{} achieves the \textbf{highest Hit@5 ($91.2\%$)}, the \textbf{lowest Hub-FPR ($14.7\%$}, statistically significant vs.\ BM25+Reranker $22.9\%^{**}$, Standard CRAG $22.1\%^{**}$, and Recency-Weighted RAG $21.8\%^{*}$), and the \textbf{highest Macro Temporal Accuracy ($84.2\%$ vs.\ $77.7\%$ for Naive Dense/Recency-Weighted and $77.1\%$ for Standard CRAG)} with $0.0\%$ false refusals.
+(ii) On English news \textbf{MultiHop-RAG} (104 articles, 5,846 chunks), \sys{} attains strong unanswerable detection ($0.714$ Abstention F1 vs.\ $0.000$ for non-CRAG baselines) and higher multi-hop recall ($25.0\%$) than Naive Dense ($20.0\%$), GraphRAG-Lite ($20.0\%$), and Standard CRAG ($22.5\%$). However, transferring the Chinese-PKM refusal threshold ($\tau_{\text{ref}}=0.08$) verbatim to long English cross-article comparison queries induces $26.7\%$ false refusals (mirroring Standard CRAG's $25.0\%$ false refusal rate), pulling Hit@5 down to $70.0\%$ vs.\ $98.3\%$ for non-abstaining BM25+Reranker. This transparently highlights that cross-encoder refusal thresholds require per-domain calibration when shifting language and document length (Section~\ref{sec:disc_limitations}).
+
+\input{tables/table_human_eval}
+
+\subsection{RQ2: Controlled Single-Variable Ablation Study (Exp~2)}
+\label{sec:res_rq2}
+
+\textbf{Research Question 2:} \emph{What is the isolated causal contribution of each architectural component of \sys{} when ablated one variable at a time under strict cache-disabled control?}
+
+Table~\ref{tab:exp2_ablation} isolates each of the seven components across all 480 queries of \bench{} with \texttt{use\_cache=False} and \texttt{allow\_oracle\_topic\_lookup=False}.
+
+\input{tables/table_exp2_ablation}
+
+\paragraph{Diagnostic Interpretation.}
+Every core component contributes a distinct, measurable causal effect:
+(1) Disabling \emph{Temporal Intent Gating} ($\alpha \equiv 1.0$) causes the largest single accuracy drop: Hit@1 plunges by $-11.3$ pp ($85.3\% \to 74.0\%$, $p<0.01$), MRR@5 drops from $0.915 \to 0.829$ ($p<0.01$), Hub-FPR worsens from $6.6\% \to 8.1\%$ ($p<0.01$), and Historical Accuracy collapses completely from $100.0\% \to 0.0\%$.
+(2) Disabling \emph{Degree Debiasing} ($\gamma = 0$) causes a statistically significant $+25.8\%$ relative increase in Hub-FPR ($6.6\% \to 8.3\%$, $p<0.01$), while trimming Multi-Hop Full Recall@5 ($82.2\% \to 81.1\%$) and Abstention F1 ($0.676 \to 0.657$).
+(3) Disabling the \emph{Cross-Encoder Reranker} nearly doubles Hub-FPR ($6.6\% \to 12.3\%$, $p<0.01$), slashes Multi-Hop Full Recall@5 by $-35.5$ pp ($82.2\% \to 46.7\%$), and collapses Abstention F1 to $0.000$---confirming the tight synergy between pre-rerank degree debiasing and neural cross-attention filtering.
+(4) Disabling the \emph{Implicit Conflict Detector} drops zero-metadata Implicit Conflict F1 from $0.418 \to 0.000$, and disabling the \emph{CRAG Abstention Gate} drops Near-OOD Abstention F1 from $0.676 \to 0.000$. Interestingly, disabling \emph{CRAG Query Rewrite} slightly raises Abstention F1 ($0.676 \to 0.732$) at the cost of $-1.1$ pp Multi-Hop Recall ($82.2\% \to 81.1\%$), showing that aggressive synonym expansion occasionally lifts near-OOD queries above $\tau_{\text{ref}}$ while rescuing hard multi-hop queries.
+
+\subsection{RQ3: Hub-Node Pollution and Degree-Damping Sensitivity (Exp~3)}
+\label{sec:res_rq3}
+
+\textbf{Research Question 3:} \emph{How severely does incoming backlink skew degrade retrieval under un-debiased graph expansion, and how sensitive is \sys{} to the hub-damping exponent $\gamma$?}
+
+Table~\ref{tab:exp3_hub_bias} and Figure~\ref{fig:exp3_hub_bias} report degree-stratified Hit@1 across the four non-zero incoming-degree buckets and the full sweep over $\gamma \in [0.0, 2.0]$.
+
+\input{tables/table_exp3_hub_bias}
+
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/fig_exp3_hub_bias.pdf}{%
+  \includegraphics[width=\textwidth]{figures/fig_exp3_hub_bias.pdf}%
+}{%
+  \fbox{\parbox{0.94\textwidth}{\centering\vspace{1.2cm}
+  \textbf{Figure Placeholder: \texttt{paper/figures/fig\_exp3\_hub\_bias.pdf}}
+  \vspace{1.2cm}}}%
+}
+\caption{Degree-stratified hub bias analysis on \bench{} ($N=480$, \texttt{BGE-M3} + ONNX; Exp~3). Left: Target in-degree bucketed Hit@1 ($\{1\text{--}2, 3\text{--}5, 6\text{--}10, >10\}$) and Hub False-Positive Ratio comparing NaiveDenseRAG, GraphRAGLite, un-debiased expansion ($\gamma=0$), and \sys{} ($\gamma=1.0$). Right: Sensitivity sweep over $\gamma \in [0.0, 2.0]$ showing monotonic Hub-FPR suppression and peak Multi-Hop Full Recall@5 in $\gamma \in [0.75, 1.25]$.}
+\label{fig:exp3_hub_bias}
+\end{figure}
+
+Two clear empirical trends validate Proposition~1:
+(i) \emph{Monotonic Hub Suppression Without Legitimate Hub Loss:} Increasing $\gamma$ from $0.00 \to 2.00$ monotonically cuts Hub-FPR from $8.3\% \to 5.8\%$ ($-30.1\%$ relative reduction) while preserving \textbf{$100.0\%$ Hit@1 on the $\degin > 10$ bucket} throughout the entire sweep---confirming that stored-vector cosine gating $g_{\text{sem}}(q, v)$ protects genuinely relevant overview hubs from over-penalization.
+(ii) \emph{Broad Optimal Plateau Around $\gamma = 1.0$:} Multi-Hop Full Recall@5 peaks at \textbf{$82.2\%$} across $\gamma \in [0.75, 1.25]$ (exceeding both un-debiased $\gamma=0.00$ at $81.1\%$ and over-damped $\gamma=2.00$ at $80.0\%$), whereas overall Hit@1 trades off mildly ($86.4\% \to 85.3\%$ at $\gamma=1.0$ and $84.6\%$ at $\gamma=2.0$) as high-degree intermediate bridges in the $\degin \in [6, 10]$ bucket are progressively damped. Thus $\gamma=1.0$ sits squarely in the Pareto sweet spot between hub noise suppression and multi-hop completeness.
+
+\subsection{RQ4: Temporal Intent Robustness and Zero-Metadata Conflict Detection (Exp~4)}
+\label{sec:res_rq4}
+
+\textbf{Research Question 4:} \emph{Can \sys{} simultaneously achieve high latest-version accuracy on unlabeled implicit conflicts and preserve historical/diachronic accuracy where unconditional recency weighting fails?}
+
+Table~\ref{tab:exp4_temporal} and Figure~\ref{fig:exp4_temporal} dissect temporal accuracy across all four regimes on \bench{} (Panel~A) and the three applicable regimes on public Wikipedia TimeQA (Panel~B).
+
+\input{tables/table_exp4_temporal}
+
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/fig_exp4_temporal_robustness.pdf}{%
+  \includegraphics[width=0.92\textwidth]{figures/fig_exp4_temporal_robustness.pdf}%
+}{%
+  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.1cm}
+  \textbf{Figure Placeholder: \texttt{paper/figures/fig\_exp4\_temporal\_robustness.pdf}}
+  \vspace{1.1cm}}}%
+}
+\caption{Temporal robustness across four knowledge-evolution regimes on \bench{} ($N=480$, \texttt{BGE-M3} + ONNX; Exp~4). NaiveDenseRAG collapses on zero-metadata implicit conflicts ($3.3\%$), unconditional RecencyWeightedRAG collapses completely on historical ($0.0\%$) and diachronic ($0.0\%$) queries, whereas \sys{} sustains $100.0\%$ across Explicit Latest, Implicit Latest, and Historical queries alongside $98.3\%$ implicit conflict recall.}
+\label{fig:exp4_temporal}
+\end{figure}
+
+Three striking findings emerge across both benchmarks:
+\begin{enumerate}
+  \item \emph{Catastrophic Failure of Both Static and Unconditional-Recency Paradigms:} On \bench{}, static Dense/GraphRAG-Lite achieves only \textbf{$3.3\%$} on Zero-Metadata Implicit Latest queries (and Standard CRAG reaches only $35.0\%$), because obsolete 2024/2025 specifications share high lexical overlap with user queries. Conversely, Recency-Weighted RAG lifts Implicit Latest to $98.3\%$ but suffers \textbf{total collapse on Historical ($0.0\%$) and Diachronic ($0.0\%$)} queries (Macro Avg $46.2\%$).
+  \item \emph{Intent Gating Unlocks Joint Freshness and Historical Preservation:} \sys{} achieves \textbf{$100.0\%$ Explicit Latest, $100.0\%$ Implicit Latest, and $100.0\%$ Historical Accuracy} on \bench{} (Macro Avg \textbf{$87.5\%$}). Crucially, the exact same mechanism generalizes to real English Wikipedia \textbf{TimeQA} (Panel~B): \sys{} outperforms every baseline on Implicit Latest ($90.0\%$ vs.\ $80.0\%$), Historical ($81.2\%$ vs.\ $71.9\%$--$75.0\%$), and Diachronic ($81.2\%$), whereas ablating the Intent Gate causes TimeQA Historical Accuracy to plunge by $-50.0$ pp ($81.2\% \to 31.2\%$).
+  \item \emph{Zero-Metadata Implicit Conflict Recall vs.\ Precision Dynamics:} With \texttt{allow\_oracle\_topic\_lookup=False}, \sys{} detects \textbf{59/60 ($98.3\%$ recall)} of unlabeled implicit conflicts on \bench{} (overall conflict F1 $= 0.609$, strict implicit F1 $= 0.418$, precision $= 26.6\%$). Inspection confirms that the precision gap stems primarily from surfacing \emph{genuinely valid cross-period diffs} inside top-5 pools of non-conflict single-hop and historical queries whose topics evolved elsewhere in the KB---an informative UI signal labels that strict query-level \texttt{expect\_conflict=False} annotations score as false positives. Likewise, \sys{}'s $50.0\%$ Diachronic Accuracy on \bench{} (vs.\ $100.0\%$ for static Dense) indicates that setting $\alpha_{\text{diachronic}}=0.3$ still exerts slight recency pressure when competing against near-twin distractors, pointing to $\alpha_{\text{diachronic}}=0.0$ with explicit paired-version packing as a clean refinement.
+\end{enumerate}
+
+\subsection{RQ5: Evolution Efficiency, Incremental Sync, and Model-Routing Profile (Exp~5)}
+\label{sec:res_rq5}
+
+\textbf{Research Question 5:} \emph{How does \sys{}'s two-level SHA-256 incremental synchronization scale under 10\%--50\% corpus edits compared to LLM-extracted graph baselines, and what dynamic routing profile emerges from conflict-aware escalation?}
+
+Table~\ref{tab:exp5_efficiency} and Figure~\ref{fig:exp5_efficiency} present the measured \texttt{BGE-M3} incremental synchronization cost curve (10\%--50\% edits on 192 documents) and the 480-query CRAG routing share breakdown.
+
+\input{tables/table_exp5_efficiency}
+
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/fig_exp5_efficiency_pareto.pdf}{%
+  \includegraphics[width=\textwidth]{figures/fig_exp5_efficiency_pareto.pdf}%
+}{%
+  \fbox{\parbox{0.94\textwidth}{\centering\vspace{1.2cm}
+  \textbf{Figure Placeholder: \texttt{paper/figures/fig\_exp5\_efficiency\_pareto.pdf}}
+  \vspace{1.2cm}}}%
+}
+\caption{Evolution efficiency and conflict-triggered routing profile on \bench{} ($N=480$, real \texttt{BGE-M3}; Exp~5). Left: Total model API calls (embedding + LLM extraction/merge) across 10\%--50\% incremental corpus edits comparing \sys{} ($83.3\%$--$83.6\%$ chunk reuse, 0 LLM tokens) against doc-level NaiveDenseRAG and GraphRAG-Lite. Right: Measured 480-query routing distribution across all eight query categories.}
+\label{fig:exp5_efficiency}
+\end{figure}
+
+Across 10\%--50\% incremental document edits (19 to 96 modified notes), \sys{} consistently reuses \textbf{$83.3\%$--$83.6\%$ of unchanged chunk vectors in place}, requiring only $19$--$96$ embedding calls ($6.6\text{s}$--$59.6\text{s}$) and strictly \textbf{$0$ LLM extraction tokens}. In contrast, document-level Naive Dense RAG requires $111$--$577$ embedding calls ($6\times$ higher embedding compute, $16.9\text{s}$--$98.7\text{s}$), while GraphRAG-Lite incurs $465$--$1,464$ LLM entity-extraction/merge calls totaling \textbf{$134.4\text{K}$--$550.3\text{K}$ LLM tokens}. On the online routing side (Figure~\ref{fig:exp5_efficiency}b), \sys{}'s 4-state CRAG machine routes $30.8\%$ of queries ($148/480$: $111$ \texttt{HIGH\_CONF\_DIRECT}, $14$ \texttt{LOW\_CONF\_REWRITE}, and $23$ zero-generation \texttt{REFUSED\_UNANSWERABLE}) without flagship escalation, while escalating $69.2\%$ ($332/480$) of conflict-bearing queries to the flagship tier.
+
+\subsection{RQ6: Failure Taxonomy and Qualitative Case Studies (Exp~6)}
+\label{sec:res_rq6}
+
+\textbf{Research Question 6:} \emph{Where does \sys{} still fail, and how do its internal traces behave on representative hub-pollution, zero-metadata conflict, and historical-protection cases?}
+
+Table~\ref{tab:exp6_error_taxonomy} and Figure~\ref{fig:exp6_errors} categorize every residual error across systems on all 480 queries of \bench{} into seven diagnostic failure modes.
+
+\input{tables/table_exp6_error_taxonomy}
+
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/fig_exp6_error_taxonomy.pdf}{%
+  \includegraphics[width=0.88\textwidth]{figures/fig_exp6_error_taxonomy.pdf}%
+}{%
+  \fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}
+  \textbf{Figure Placeholder: \texttt{paper/figures/fig\_exp6\_error\_taxonomy.pdf}}
+  \vspace{1.0cm}}}%
+}
+\caption{Automated failure taxonomy comparing residual error counts across systems on \bench{} ($N=480$, \texttt{BGE-M3} + ONNX; Exp~6), demonstrating a $-43.1\%$ total error reduction versus NaiveDenseRAG/GraphRAGLite and $-56.3\%$ versus RecencyWeightedRAG.}
+\label{fig:exp6_errors}
+\end{figure}
+
+\paragraph{Error Distribution and Remaining Bottlenecks.}
+\sys{} cuts total failed queries from $254$ (Recency-Weighted RAG) and $195$ (Naive Dense / GraphRAG-Lite) down to \textbf{$111$} ($-43.1\%$ and $-56.3\%$), nearly eliminating \emph{Implicit Conflict Miss} ($60 \to 1$) and \emph{Temporal Intent Misclassification} ($84 \to 0$) while slashing \emph{Multi-Hop Broken Link} ($42 \to 16$) and \emph{Abstention Boundary Error} ($45 \to 22$). The primary remaining bottleneck is \emph{Distractor Confusion} ($49$ cases, driven by near-twin staging/sibling service notes sharing nearly identical parameter names) and \emph{OCR/VLM Noise} ($18$ cases on dense small-font charts/tables), directly motivating domain-scoped metadata filtering and stronger VLM parsing in future work.
+
+\paragraph{Representative Qualitative Trace Diagnostics.}
+Exported execution traces (\texttt{data/eval/paper\_results/exp6\_case\_studies.json}) illustrate the exact mechanics behind the aggregate gains:
+\begin{itemize}
+  \item \emph{Zero-Metadata Implicit Conflict Arbitration (\texttt{TI-044}):} On a production query for current FastAPI SSE backpressure parameters (\texttt{sse\_disconnect\_timeout}, \texttt{sse\_ping\_interval}), NaiveDenseRAG ranks the obsolete 2025-01-25 specification (\texttt{15.0s / 30s}) at rank~1 (cosine $0.6814$) ahead of the unlabeled 2026-04-07 production update (\texttt{3.0s / 10s}, rank~3). Without any \texttt{topic\_key} or \texttt{deprecated} tag, \sys{} promotes the 2026-04-07 chunk to rank~1 (score $0.9900$), computes $P_{\text{contra}} = 0.94$ across the $437$-day gap (\texttt{sse\_disconnect\_timeout}: $15.0\text{s} \to 3.0\text{s}$, \texttt{sse\_queue\_maxsize}: $256 \to 64$), and transitions to \texttt{CONFLICT\_ARBITRATION} (\texttt{flagship}).
+  \item \emph{Historical Query Protection (\texttt{TH-018}):} Asked about 2024 vLLM batching settings (\texttt{max\_num\_batched\_tokens}, \texttt{enable\_chunked\_prefill}), RecencyWeightedRAG ranks the 2026-04-04 upgrade (\texttt{8192 / true}, score $0.9594$) at rank~1 and buries the true 2024-11-02 record (\texttt{2048 / false}) at rank~3 ($0.4336$). \sys{} predicts $I(q)=\text{historical}$ ($\alpha=0.0$, $y^*(q)=2024$), applies the target-year alignment boost to rank the 2024-11-02 record \#1 (score $1.1192$), and simultaneously surfaces the $518$-day implicit diff ($P_{\text{contra}}=0.88$) so the generator can contextualize why the 2024 setting was later revised.
+\end{itemize}

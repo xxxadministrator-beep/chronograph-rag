@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChronoGraph-RAG | 多模态双链与时序冲突感知知识库工作台</title>
+  <title>ChronoDebias | 度去偏图谱与时序冲突感知自适应 RAG 工作台</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -18,6 +18,7 @@
       --amber: #f59e0b;
       --red: #ef4444;
       --purple: #a855f7;
+      --cyan: #06b6d4;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -34,6 +35,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 50;
@@ -42,21 +45,21 @@
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-badge {
       background: linear-gradient(135deg, var(--accent), var(--purple));
-      width: 36px; height: 36px; border-radius: 9px;
+      width: 38px; height: 38px; border-radius: 9px;
       display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 16px; color: #fff;
+      font-weight: 800; font-size: 15px; color: #fff;
     }
-    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand h1 { font-size: 17.5px; font-weight: 700; letter-spacing: 0.3px; }
     .brand p { font-size: 12px; color: var(--muted); }
-    .nav-tabs { display: flex; gap: 8px; }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .tab-btn {
       background: transparent;
       color: var(--muted);
       border: 1px solid transparent;
-      padding: 8px 15px;
+      padding: 8px 14px;
       border-radius: 8px;
       cursor: pointer;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       transition: all 0.18s;
     }
@@ -67,7 +70,7 @@
       border-color: rgba(59, 130, 246, 0.55);
     }
     .stats-strip {
-      display: flex; gap: 16px; font-size: 12px; color: var(--muted);
+      display: flex; gap: 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap;
     }
     .stat-pill {
       background: var(--panel-2);
@@ -77,16 +80,19 @@
     }
     .stat-pill b { color: #38bdf8; }
 
-    main { max-width: 1480px; margin: 0 auto; padding: 20px 24px; }
+    main { max-width: 1500px; margin: 0 auto; padding: 20px 24px; }
     .tab-view { display: none; }
     .tab-view.active { display: block; }
 
     /* QA & X-Ray Grid */
     .qa-grid {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
+      grid-template-columns: 1.32fr 1fr;
       gap: 20px;
       align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .qa-grid { grid-template-columns: 1fr; }
     }
     .card {
       background: var(--panel);
@@ -142,22 +148,56 @@
     }
     .btn-primary:disabled { opacity: 0.55; cursor: wait; }
 
+    /* Telemetry summary strip */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .tele-box {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .tele-label { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+    .tele-val { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
     /* Conflict Alert Card */
     .conflict-card {
-      background: rgba(245, 158, 11, 0.09);
+      background: rgba(245, 158, 11, 0.08);
       border: 1px solid rgba(245, 158, 11, 0.5);
       border-radius: 10px;
       padding: 14px 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+    }
+    .conflict-card.implicit {
+      background: rgba(168, 85, 247, 0.08);
+      border-color: rgba(168, 85, 247, 0.55);
     }
     .conflict-header {
       color: #fbbf24;
       font-weight: 700;
-      font-size: 13.5px;
+      font-size: 13px;
       margin-bottom: 8px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
+    }
+    .conflict-card.implicit .conflict-header { color: #d8b4fe; }
+    .claims-diff {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      color: #fde68a;
+      margin-bottom: 8px;
     }
     .conflict-cols {
       display: grid;
@@ -198,20 +238,35 @@
       font-size: 12px;
       margin: 0 2px;
     }
-    .meta-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .meta-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
     .badge {
       font-size: 11.5px;
       padding: 3px 9px;
       border-radius: 6px;
       font-weight: 600;
+      display: inline-block;
     }
     .b-blue { background: rgba(59,130,246,0.18); color: #60a5fa; }
     .b-green { background: rgba(16,185,129,0.18); color: #34d399; }
     .b-amber { background: rgba(245,158,11,0.18); color: #fbbf24; }
     .b-purple { background: rgba(168,85,247,0.18); color: #c084fc; }
     .b-red { background: rgba(239,68,68,0.18); color: #f87171; }
+    .b-cyan { background: rgba(6,182,212,0.18); color: #22d3ee; }
+    .b-slate { background: rgba(148,163,184,0.16); color: #cbd5e1; }
 
     /* Citations & Multimodal Previews */
+    .audit-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 12px;
+      font-size: 12px;
+    }
     .cite-grid { display: grid; gap: 10px; margin-top: 12px; }
     .cite-item {
       background: var(--panel-2);
@@ -220,8 +275,8 @@
       padding: 12px;
       font-size: 12.5px;
     }
-    .cite-item.verified { border-color: rgba(16, 185, 129, 0.6); }
-    .cite-top { display: flex; justify-content: space-between; margin-bottom: 6px; font-weight: 600; }
+    .cite-item.verified { border-color: rgba(16, 185, 129, 0.65); }
+    .cite-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-weight: 600; }
     .mm-img-preview {
       margin-top: 8px;
       max-width: 100%;
@@ -232,7 +287,7 @@
       display: block;
     }
 
-    /* Toggles & X-Ray Trace */
+    /* Toggles & Gamma Slider */
     .toggle-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -246,7 +301,27 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12.5px;
+      font-size: 12px;
+      gap: 8px;
+    }
+    .slider-card {
+      grid-column: 1 / -1;
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .slider-input {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
     }
     .trace-step {
       display: flex;
@@ -254,7 +329,8 @@
       justify-content: space-between;
       padding: 8px 10px;
       border-bottom: 1px solid #1e293b;
-      font-size: 12.5px;
+      font-size: 12px;
+      gap: 8px;
     }
     .cand-card {
       background: #0f172a;
@@ -272,6 +348,29 @@
       margin: 6px 0;
     }
     .score-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); }
+
+    /* Degree bucket bar chart */
+    .bucket-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 48px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+    .bucket-track {
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+    }
+    .bucket-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+    }
+    .bucket-fill.hub { background: linear-gradient(90deg, var(--amber), var(--red)); }
 
     /* Ablation Table */
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -314,22 +413,23 @@
 <body>
   <header>
     <div class="brand">
-      <div class="brand-badge">CG</div>
+      <div class="brand-badge">CD</div>
       <div>
-        <h1>ChronoGraph-RAG 链路透视工作台</h1>
-        <p>多模态分级路由 · [[双链]] 1-Hop 图谱扩散 · 跨期版本冲突消解 · 双层 Hash 增量热同步</p>
+        <h1>ChronoDebias 链路透视工作台 <span style="font-size:12px;color:#38bdf8;font-weight:600;">v2.0</span></h1>
+        <p>度去偏双向图谱扩散 · 时序意图门控 · 零元数据隐式冲突检测 · 三区冲突感知 CRAG · 诚实 ALCE 引用审计</p>
       </div>
     </div>
     <div class="nav-tabs">
-      <button class="tab-btn active" onclick="switchTab('qa', this)">🔍 多模态问答 & X-Ray 透视</button>
-      <button class="tab-btn" onclick="switchTab('ablation', this)">📊 6 阶段真实消融实验看板</button>
-      <button class="tab-btn" onclick="switchTab('graph', this)">🕸️ 双链知识图谱 & 图片分流</button>
-      <button class="tab-btn" onclick="switchTab('sync', this)">⚡ 块级增量热更新演练场</button>
+      <button class="tab-btn active" onclick="switchTab('qa', this)">🔍 ChronoDebias 问答 & X-Ray</button>
+      <button class="tab-btn" onclick="switchTab('ablation', this)">📊 消融实验看板</button>
+      <button class="tab-btn" onclick="switchTab('graph', this)">🕸️ Hub 拓扑图谱 & 图片分流</button>
+      <button class="tab-btn" onclick="switchTab('sync', this)">⚡ 双层 Hash 热更新演练</button>
     </div>
     <div class="stats-strip" id="topStats">
       <span class="stat-pill">文档: <b id="stDocs">-</b></span>
       <span class="stat-pill">子块: <b id="stChunks">-</b></span>
       <span class="stat-pill">双链边: <b id="stEdges">-</b></span>
+      <span class="stat-pill">Hub(&gt;10): <b id="stHubs" style="color:#fbbf24;">-</b></span>
       <span class="stat-pill">缓存命中: <b id="stCache">0</b></span>
     </div>
   </header>
@@ -341,27 +441,30 @@
         <div>
           <div class="card">
             <div class="card-title">
-              <span>🎯 面试演示一键测试场景（点击填入真实评测问题）</span>
+              <span>🎯 ChronoDebias 核心场景一键测试（含度去偏 / 历史回溯 / 演进对比 / 冲突仲裁）</span>
             </div>
             <div class="preset-list">
-              <button class="preset-pill" onclick="fillQuery('网关切换为本地预扣 batch_tokens=500 的双层自适应限流架构后，在关联的集群实测中稳定峰值吞吐量和异常错误率是多少？')">🔗 双链跨笔记多跳推理</button>
-              <button class="preset-pill" onclick="fillQuery('目前我们的个人知识库现行使用的是哪款向量数据库引擎？查询连接超时 vector_query_timeout 配置为多少秒？')">⚠️ 新旧笔记版本冲突消解</button>
-              <button class="preset-pill" onclick="fillQuery('在 2026Q1 核心网关压测柱状图中，固定窗口v1、滑动日志v1.5 和自适应BBR令牌桶v2 三个阶段的 P99 延迟各是多少毫秒？')">📊 柱状图多模态数值问答</button>
-              <button class="preset-pill" onclick="fillQuery('Raft 元数据主节点租约过期终端截图中显示的报错码（ErrorCode）和 NTP 时钟漂移（clock_drift）具体是多少？')">🖥️ 深色终端截图 OCR 提取</button>
-              <button class="preset-pill" onclick="fillQuery('根据《分布式存储引擎选型与跨页压测表》PDF 报告，LeanStore-NVMe 的 4KB 随机读 IOPS、混合读写 P999 延迟和 100GB 崩溃恢复耗时是多少？')">📑 双栏 PDF 跨列表格解析</button>
-              <button class="preset-pill" onclick="fillQuery('以太坊 Solidity 智能合约升级为 EIP-4844 Blob 交易后如何计算最佳 Gas 小费上限？')">🛡️ 知识库外无答案拒答保护</button>
+              <button class="preset-pill" onclick="fillQuery('网关切换为本地预扣 batch_tokens=500 的双层自适应限流架构后，在关联的集群实测中稳定峰值吞吐量和异常错误率是多少？')">🔗 度去偏双链多跳</button>
+              <button class="preset-pill" onclick="fillQuery('目前我们的个人知识库现行使用的是哪款向量数据库引擎？查询连接超时 vector_query_timeout 配置为多少秒？')">⚠️ Latest 冲突仲裁</button>
+              <button class="preset-pill" onclick="fillQuery('2025年早期采用 Chroma 向量数据库时，读取超时参数配置是多少？后来为什么被弃用？')">🕰️ Historical 历史查询 (α=0)</button>
+              <button class="preset-pill" onclick="fillQuery('对比 2025 旧版与 2026 新版在向量数据库选型和超时参数上的演进变化')">🔀 Diachronic 跨期对比 (α=0.3)</button>
+              <button class="preset-pill" onclick="fillQuery('在 2026Q1 核心网关压测柱状图中，固定窗口v1、滑动日志v1.5 和自适应BBR令牌桶v2 三个阶段的 P99 延迟各是多少毫秒？')">📊 柱状图多模态问答</button>
+              <button class="preset-pill" onclick="fillQuery('Raft 元数据主节点租约过期终端截图中显示的报错码（ErrorCode）和 NTP 时钟漂移（clock_drift）具体是多少？')">🖥️ 终端截图 OCR</button>
+              <button class="preset-pill" onclick="fillQuery('以太坊 Solidity 智能合约升级为 EIP-4844 Blob 交易后如何计算最佳 Gas 小费上限？')">🛡️ Near-OOD 拒答保护</button>
             </div>
             <div class="query-box">
-              <input id="queryInput" class="query-input" type="text" placeholder="输入个人知识库技术问题（支持图表、终端报错码、双链跨篇关联与历史演进查询）..." />
+              <input id="queryInput" class="query-input" type="text" placeholder="输入技术问题（支持 Latest / Historical / Diachronic 时序查询、双链多跳与多模态图文检索）..." />
               <button id="askBtn" class="btn-primary" onclick="runQuery()">发送检索问答</button>
             </div>
           </div>
 
           <div id="resultContainer" class="card" style="display:none;">
             <div class="meta-badges" id="ansMetaBadges"></div>
+            <div class="telemetry-grid" id="chronoTelemetry"></div>
             <div id="conflictZone"></div>
             <div class="answer-body" id="answerText"></div>
-            <div class="card-title" style="margin-top:18px;">📌 句子级溯源证据与多模态原图联动</div>
+            <div id="citationAuditBar" class="audit-bar"></div>
+            <div class="card-title" style="margin-top:16px;">📌 句子级溯源证据与多模态原图联动</div>
             <div class="cite-grid" id="citationsList"></div>
           </div>
         </div>
@@ -369,16 +472,33 @@
         <!-- RIGHT X-RAY PANEL -->
         <div>
           <div class="card">
-            <div class="card-title">⚙️ 可插拔模块实时开关（工厂模式消融对比）</div>
+            <div class="card-title">⚙️ ChronoDebias 单变量可插拔消融开关</div>
             <div class="toggle-grid">
               <label class="toggle-row"><span>BM25 稀疏混合召回</span><input type="checkbox" id="tgBm25" checked /></label>
               <label class="toggle-row"><span>Parent-Child 父块还原</span><input type="checkbox" id="tgParent" checked /></label>
               <label class="toggle-row"><span>[[双链]] 1-Hop 图谱扩散</span><input type="checkbox" id="tgGraph" checked /></label>
+              <label class="toggle-row"><span>度去偏惩罚 (Degree Debias)</span><input type="checkbox" id="tgDegreeDebias" checked /></label>
+              <label class="toggle-row"><span>图谱余弦语义门控 (cos Gate)</span><input type="checkbox" id="tgSemGate" checked /></label>
               <label class="toggle-row"><span>ONNX Cross-Encoder 精排</span><input type="checkbox" id="tgRerank" checked /></label>
-              <label class="toggle-row"><span>时序衰减 & 版本冲突检测</span><input type="checkbox" id="tgTemporal" checked /></label>
-              <label class="toggle-row"><span>CRAG 二次检索 & 拒答门控</span><input type="checkbox" id="tgCrag" checked /></label>
+              <label class="toggle-row"><span>时序衰减校准 (Temporal)</span><input type="checkbox" id="tgTemporal" checked /></label>
+              <label class="toggle-row"><span>时序意图门控 (Intent Gate)</span><input type="checkbox" id="tgTemporalIntent" checked /></label>
+              <label class="toggle-row"><span>零元数据隐式冲突检测</span><input type="checkbox" id="tgImplicitConflict" checked /></label>
+              <label class="toggle-row"><span>CRAG 低置信查询改写</span><input type="checkbox" id="tgCragRewrite" checked /></label>
+              <label class="toggle-row"><span>CRAG 无答案拒答门控</span><input type="checkbox" id="tgCragRefusal" checked /></label>
               <label class="toggle-row"><span>L1/L2 分层缓存加速</span><input type="checkbox" id="tgCache" checked /></label>
-              <label class="toggle-row"><span>仅测检索链路 (跳过LLM)</span><input type="checkbox" id="tgSkipLlm" /></label>
+              <label class="toggle-row" style="grid-column:1 / -1;"><span>仅测检索与冲突仲裁链路 (跳过 LLM 生成)</span><input type="checkbox" id="tgSkipLlm" /></label>
+              <div class="slider-card">
+                <div class="slider-header">
+                  <span>📐 度去偏衰减指数 <b>γ</b> (<code>debias_gamma</code>)</span>
+                  <span class="badge b-cyan" id="gammaValBadge">γ = 1.00</span>
+                </div>
+                <input type="range" id="slGamma" class="slider-input" min="0.0" max="2.0" step="0.25" value="1.0" oninput="updateGammaLabel(this.value)" />
+                <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:3px;">
+                  <span>0.0 (无去偏)</span>
+                  <span id="gammaFormulaHint">1 / (1 + ln(1 + deg⁻))^1.00</span>
+                  <span>2.0 (强 Hub 抑制)</span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -388,8 +508,8 @@
           </div>
 
           <div class="card">
-            <div class="card-title">🔬 多路召回 → RRF → 精排 → 时序校准分数透视</div>
-            <div id="candidatesXray"><p style="color:var(--muted);font-size:12.5px;">候选 Chunk 多路来源标签与精排得分变化将在此展示...</p></div>
+            <div class="card-title">🔬 多路召回 · 入度 deg⁻ · RRF · 精排 · 时序乘子透视</div>
+            <div id="candidatesXray"><p style="color:var(--muted);font-size:12.5px;">候选 Chunk 多路来源标签、节点入度分桶与精排得分变化将在此展示...</p></div>
           </div>
         </div>
       </div>
@@ -399,7 +519,7 @@
     <section id="tab-ablation" class="tab-view">
       <div class="kpi-grid" id="ablationKpis"></div>
       <div class="card">
-        <div class="card-title">📈 80 题分层基准集 — 6 阶段可插拔模块真实消融对比表</div>
+        <div class="card-title">📈 80 题历史基准集 — 6 阶段可插拔模块消融对比表</div>
         <div style="overflow-x:auto;">
           <table id="ablationTable">
             <thead>
@@ -427,17 +547,23 @@
     <section id="tab-graph" class="tab-view">
       <div class="qa-grid">
         <div class="card">
-          <div class="card-title">🕸️ 个人知识库 [[WikiLink]] 双链与版本演进拓扑图</div>
+          <div class="card-title">
+            <span>🕸️ 个人知识库 [[WikiLink]] 双向拓扑图（橙环标注 Hub 节点 deg⁻ &gt; 10）</span>
+          </div>
           <svg id="graphSvg" width="100%" height="540" viewBox="0 0 820 540" style="background:#0f172a;border-radius:10px;border:1px solid #1e293b;"></svg>
         </div>
         <div>
+          <div class="card">
+            <div class="card-title">📐 反向链接入度分桶统计 (deg⁻ Hub 拓扑分布)</div>
+            <div id="degreeBucketStats"></div>
+          </div>
           <div class="card">
             <div class="card-title">🖼️ 多模态图片三级分流漏斗统计</div>
             <div id="imageTriageStats"></div>
           </div>
           <div class="card">
             <div class="card-title">📚 已索引多模态知识源清单</div>
-            <div id="docInventory" style="max-height:330px;overflow-y:auto;"></div>
+            <div id="docInventory" style="max-height:260px;overflow-y:auto;"></div>
           </div>
         </div>
       </div>
@@ -468,6 +594,20 @@
   </div>
 
   <script>
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function updateGammaLabel(val) {
+      const g = Number(val).toFixed(2);
+      document.getElementById('gammaValBadge').textContent = `γ = ${g}`;
+      document.getElementById('gammaFormulaHint').textContent = `1 / (1 + ln(1 + deg⁻))^${g}`;
+    }
+
     function switchTab(name, btn) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
@@ -488,8 +628,38 @@
     }
 
     function formatAnswerHtml(text) {
-      const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const escaped = escHtml(text);
       return escaped.replace(/\[(chunk_[a-f0-9]{8,12})\]/g, '<span class="cite-badge">[$1]</span>');
+    }
+
+    function intentBadgeHtml(intent, alpha, targetYear) {
+      const map = {
+        latest: { cls: 'b-blue', label: 'Latest 最新态' },
+        historical: { cls: 'b-purple', label: 'Historical 历史回溯' },
+        diachronic: { cls: 'b-amber', label: 'Diachronic 演进对比' }
+      };
+      const cfg = map[intent] || map.latest;
+      const yr = targetYear ? ` · 目标年 ${targetYear}` : '';
+      return `<span class="badge ${cfg.cls}">${cfg.label}</span><span class="badge b-slate">α=${Number(alpha ?? 1.0).toFixed(2)}${yr}</span>`;
+    }
+
+    function cragStateBadgeHtml(state) {
+      const map = {
+        HIGH_CONF_DIRECT: { cls: 'b-green', label: 'HIGH_CONF_DIRECT' },
+        CONFLICT_ARBITRATION: { cls: 'b-amber', label: 'CONFLICT_ARBITRATION' },
+        LOW_CONF_REWRITE: { cls: 'b-blue', label: 'LOW_CONF_REWRITE' },
+        REFUSED_UNANSWERABLE: { cls: 'b-red', label: 'REFUSED_UNANSWERABLE' }
+      };
+      const cfg = map[state] || { cls: 'b-slate', label: state || 'UNKNOWN' };
+      return `<span class="badge ${cfg.cls}">${cfg.label}</span>`;
+    }
+
+    function degreeBadgeHtml(deg, bucket) {
+      const d = Number(deg ?? 0);
+      const b = bucket || '0';
+      const cls = b === '>10' ? 'b-red' : (b === '6-10' ? 'b-amber' : (b === '3-5' ? 'b-cyan' : 'b-green'));
+      const tag = b === '>10' ? ' Hub' : '';
+      return `<span class="badge ${cls}" title="反向链接入度 deg^-(v)">deg⁻=${d} [${escHtml(b)}]${tag}</span>`;
     }
 
     async function runQuery() {
@@ -505,9 +675,15 @@
           enable_hybrid_bm25: document.getElementById('tgBm25').checked,
           enable_parent_child: document.getElementById('tgParent').checked,
           enable_graph_expansion: document.getElementById('tgGraph').checked,
+          enable_degree_debiasing: document.getElementById('tgDegreeDebias').checked,
+          debias_gamma: parseFloat(document.getElementById('slGamma').value),
+          enable_semantic_graph_gate: document.getElementById('tgSemGate').checked,
           enable_rerank: document.getElementById('tgRerank').checked,
           enable_temporal_decay: document.getElementById('tgTemporal').checked,
-          enable_crag_fallback: document.getElementById('tgCrag').checked,
+          enable_temporal_intent_gate: document.getElementById('tgTemporalIntent').checked,
+          enable_implicit_conflict: document.getElementById('tgImplicitConflict').checked,
+          enable_crag_rewrite: document.getElementById('tgCragRewrite').checked,
+          enable_crag_refusal: document.getElementById('tgCragRefusal').checked,
           use_cache: document.getElementById('tgCache').checked,
           skip_llm_generation: document.getElementById('tgSkipLlm').checked,
           top_k: 5
@@ -534,30 +710,71 @@
       const badges = [];
       badges.push(`<span class="badge b-blue">总耗时 ${data.total_elapsed_ms} ms</span>`);
       badges.push(`<span class="badge b-purple">Top-1 精排置信度 ${data.confidence}</span>`);
-      if (data.cache_hit) badges.push(`<span class="badge b-green">⚡ 缓存命中 (${data.cache_layer})</span>`);
-      if (data.triggered_crag_retry) badges.push(`<span class="badge b-amber">🔄 触发 CRAG 低置信二次改写检索</span>`);
-      if (data.refused) badges.push(`<span class="badge b-red">🛡️ 无答案拒答拦截已生效</span>`);
-      if (data.conflicts && data.conflicts.length > 0) badges.push(`<span class="badge b-amber">⚠️ 检测到 ${data.conflicts.length} 处跨期版本冲突</span>`);
+      if (data.cache_hit) badges.push(`<span class="badge b-green">⚡ 缓存命中 (${escHtml(data.cache_layer)})</span>`);
+      if (data.triggered_crag_retry) badges.push(`<span class="badge b-amber">🔄 CRAG 二次改写检索</span>`);
+      if (data.refused) badges.push(`<span class="badge b-red">🛡️ 拒答拦截生效</span>`);
+      if (data.conflicts && data.conflicts.length > 0) {
+        const impCnt = data.conflicts.filter(c => c.conflict_type === 'implicit').length;
+        const expCnt = data.conflicts.length - impCnt;
+        badges.push(`<span class="badge b-amber">⚠️ 冲突 ${data.conflicts.length} (隐式 ${impCnt} / 显式 ${expCnt})</span>`);
+      }
       document.getElementById('ansMetaBadges').innerHTML = badges.join('');
 
-      // Render Temporal Conflict Cards
+      // ChronoDebias Structured Telemetry Grid (Temporal Intent + CRAG 4-State + Conflict Entropy & Routing)
+      const hConf = Number(data.conflict_entropy ?? 0);
+      const hCls = hConf >= 0.35 ? 'b-amber' : 'b-green';
+      const tier = data.recommended_llm_tier || 'standard';
+      const tierHtml = tier === 'flagship'
+        ? '<span class="badge b-purple">🚀 Flagship (27B 仲裁)</span>'
+        : '<span class="badge b-green">⚡ Standard (8B/14B)</span>';
+
+      document.getElementById('chronoTelemetry').innerHTML = `
+        <div class="tele-box">
+          <div class="tele-label">时序意图门控 Temporal Intent I(q)</div>
+          <div class="tele-val">${intentBadgeHtml(data.temporal_intent, data.temporal_alpha, data.target_year)}</div>
+        </div>
+        <div class="tele-box">
+          <div class="tele-label">CRAG 三区四态状态机 State</div>
+          <div class="tele-val">${cragStateBadgeHtml(data.crag_state)}</div>
+        </div>
+        <div class="tele-box">
+          <div class="tele-label">冲突熵 H_conflict & 动态模型路由</div>
+          <div class="tele-val"><span class="badge ${hCls}">H=${hConf.toFixed(4)}</span>${tierHtml}</div>
+        </div>
+      `;
+
+      // Render Explicit vs Zero-Metadata Implicit Conflict Cards
       const cz = document.getElementById('conflictZone');
       if (data.conflicts && data.conflicts.length > 0) {
-        cz.innerHTML = data.conflicts.map(cf => `
-          <div class="conflict-card">
-            <div class="conflict-header">⚠️ 知识演进与版本冲突预警 — 主题簇: <code>${cf.topic_key}</code>（${cf.conflict_reason}）</div>
-            <div class="conflict-cols">
-              <div class="conf-old">
-                <div style="color:#f87171;font-weight:700;margin-bottom:4px;">❌ 历史旧版：《${cf.older_doc_title}》(${cf.older_date})</div>
-                <div>${cf.older_excerpt}</div>
+        cz.innerHTML = data.conflicts.map(cf => {
+          const isImp = cf.conflict_type === 'implicit';
+          const typeBadge = isImp
+            ? '<span class="badge b-purple">⚡ 零元数据隐式冲突 (Implicit)</span>'
+            : '<span class="badge b-amber">🏷️ 显式元数据冲突 (Explicit)</span>';
+          const prob = Number(cf.contradiction_prob ?? 1.0).toFixed(2);
+          const simStr = cf.semantic_similarity ? ` · cos=${Number(cf.semantic_similarity).toFixed(2)}` : '';
+          const gapStr = cf.day_gap ? ` · Δt=${cf.day_gap}天` : '';
+          return `
+            <div class="conflict-card ${isImp ? 'implicit' : ''}">
+              <div class="conflict-header">
+                <span>${typeBadge} <code>${escHtml(cf.topic_key || 'implicit')}</code></span>
+                <span><span class="badge b-red">P_contra=${prob}</span><span style="font-size:11.5px;color:var(--muted);margin-left:6px;">${gapStr}${simStr}</span></span>
               </div>
-              <div class="conf-new">
-                <div style="color:#34d399;font-weight:700;margin-bottom:4px;">✅ 现行新版：《${cf.newer_doc_title}》(${cf.newer_date})</div>
-                <div>${cf.newer_excerpt}</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${escHtml(cf.conflict_reason)}</div>
+              ${cf.conflicting_claims ? `<div class="claims-diff">差异声明 Diff: ${escHtml(cf.conflicting_claims)}</div>` : ''}
+              <div class="conflict-cols">
+                <div class="conf-old">
+                  <div style="color:#f87171;font-weight:700;margin-bottom:4px;">❌ 历史旧版：《${escHtml(cf.older_doc_title)}》(${escHtml(cf.older_date)})</div>
+                  <div>${escHtml(cf.older_excerpt)}</div>
+                </div>
+                <div class="conf-new">
+                  <div style="color:#34d399;font-weight:700;margin-bottom:4px;">✅ 现行新版：《${escHtml(cf.newer_doc_title)}》(${escHtml(cf.newer_date)})</div>
+                  <div>${escHtml(cf.newer_excerpt)}</div>
+                </div>
               </div>
             </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       } else {
         cz.innerHTML = '';
       }
@@ -566,48 +783,72 @@
         ? formatAnswerHtml(data.answer)
         : '<span style="color:var(--muted)">[已开启仅测检索模式，跳过大模型生成]</span>';
 
+      // Honest ALCE Citation Audit Bar
+      const rawIds = data.raw_cited_ids || [];
+      const verIds = data.verified_citation_ids || [];
+      const halIds = data.hallucinated_citation_ids || [];
+      const precPct = (Number(data.citation_precision ?? 0) * 100).toFixed(1);
+      const recPct = (Number(data.citation_recall ?? 0) * 100).toFixed(1);
+      document.getElementById('citationAuditBar').innerHTML = `
+        <b style="color:#e2e8f0;">🧾 诚实 ALCE 引用审计（零伪造注入）</b>
+        <span class="badge ${Number(precPct) >= 80 ? 'b-green' : 'b-amber'}">Citation Precision: ${precPct}%</span>
+        <span class="badge ${Number(recPct) >= 80 ? 'b-green' : 'b-amber'}">Citation Recall: ${recPct}%</span>
+        <span class="badge b-blue">原始标注: ${rawIds.length}</span>
+        <span class="badge b-green">句子蕴含核实: ${verIds.length}</span>
+        <span class="badge ${halIds.length > 0 ? 'b-red' : 'b-slate'}">拦截幻觉 ID: ${halIds.length}</span>
+      `;
+
       // Citations
       document.getElementById('citationsList').innerHTML = (data.citations || []).map(c => `
         <div class="cite-item ${c.verified_in_answer ? 'verified' : ''}">
           <div class="cite-top">
-            <span><code>[${c.chunk_id}]</code> 《${c.doc_title}》 <span style="color:var(--muted);font-weight:400;">(${c.created_at} · ${c.modality})</span></span>
-            <span>${c.verified_in_answer ? '<span class="badge b-green">✓ 已核查引用</span>' : ''} <span class="badge b-blue">Score ${c.score}</span></span>
+            <span><code>[${escHtml(c.chunk_id)}]</code> 《${escHtml(c.doc_title)}》 <span style="color:var(--muted);font-weight:400;">(${escHtml(c.created_at)} · ${escHtml(c.modality)})</span></span>
+            <span>
+              ${c.verified_in_answer ? '<span class="badge b-green">✓ 句子级蕴含核实</span>' : (c.raw_cited_in_answer ? '<span class="badge b-amber">⚠ 已标注未通过蕴含核查</span>' : '')}
+              <span class="badge b-blue">Score ${c.score}</span>
+            </span>
           </div>
-          <div style="color:#cbd5e1;">${c.excerpt}</div>
-          ${c.image_url ? `<img class="mm-img-preview" src="${c.image_url}" onclick="openImg('${c.image_url}')" title="点击放大查看多模态原图" />` : ''}
+          <div style="color:#cbd5e1;">${escHtml(c.excerpt)}</div>
+          ${c.image_url ? `<img class="mm-img-preview" src="${escHtml(c.image_url)}" onclick="openImg('${escHtml(c.image_url)}')" title="点击放大查看多模态原图" />` : ''}
         </div>
       `).join('');
 
       // Trace waterfall
       document.getElementById('traceList').innerHTML = (data.pipeline_trace || []).map(t => `
         <div class="trace-step">
-          <div>
-            <b>${t.stage}</b>
-            <div style="font-size:11px;color:var(--muted);">${JSON.stringify(t.detail)}</div>
+          <div style="min-width:0;word-break:break-word;">
+            <b>${escHtml(t.stage)}</b>
+            <div style="font-size:11px;color:var(--muted);">${escHtml(JSON.stringify(t.detail))}</div>
           </div>
-          <span class="badge b-blue">${t.elapsed_ms} ms</span>
+          <span class="badge b-blue" style="white-space:nowrap;">${t.elapsed_ms} ms</span>
         </div>
       `).join('');
 
-      // Candidates X-Ray
+      // Candidates X-Ray with deg^-(v), bucket, semantic gate, and temporal multiplier
       document.getElementById('candidatesXray').innerHTML = (data.candidates_trace || []).map((c, idx) => {
         const chBadges = (c.recall_channels || []).map(ch => {
-          const cls = ch === 'graph_1hop' ? 'b-purple' : (ch === 'bm25' ? 'b-amber' : 'b-blue');
-          return `<span class="badge ${cls}">${ch}</span>`;
+          const cls = ch === 'graph_1hop' ? 'b-purple' : (ch === 'bm25' ? 'b-amber' : (ch === 'temporal_conflict_peer' ? 'b-cyan' : 'b-blue'));
+          return `<span class="badge ${cls}">${escHtml(ch)}</span>`;
         }).join(' ');
-        const pct = Math.min(100, Math.max(6, Math.round(c.final_score * 100)));
+        const pct = Math.min(100, Math.max(6, Math.round(Number(c.final_score ?? 0) * 100)));
+        const tMult = Number(c.temporal_multiplier ?? 1.0).toFixed(3);
+        const semStr = c.graph_score > 0 ? ` | Graph=${c.graph_score} (cos=${c.graph_semantic_sim})` : '';
         return `
           <div class="cand-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <b>#${idx + 1} 《${c.doc_title}》 <span style="color:var(--muted);">(${c.created_at})</span></b>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <b>#${idx + 1} 《${escHtml(c.doc_title)}》 <span style="color:var(--muted);">(${escHtml(c.created_at)})</span></b>
               <span>Final: <b style="color:#34d399;">${c.final_score}</b></span>
             </div>
             <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
-            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:4px;">
-              <div>${chBadges} ${c.version_status === 'deprecated' ? '<span class="badge b-red">deprecated</span>' : ''}</div>
-              <div style="color:var(--muted);">RRF=${c.rrf_score} | Rerank=${c.rerank_raw_score} | TimeBoost=${c.temporal_boost >= 0 ? '+' : ''}${c.temporal_boost}</div>
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center;">
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                ${chBadges}
+                ${degreeBadgeHtml(c.graph_in_degree, c.graph_degree_bucket)}
+                ${c.version_status === 'deprecated' ? '<span class="badge b-red">deprecated</span>' : ''}
+              </div>
+              <div style="color:var(--muted);font-size:11.5px;">RRF=${c.rrf_score} | CE=${c.rerank_raw_score} | ×Time=${tMult}${semStr}</div>
             </div>
-            ${c.graph_via ? `<div style="color:#c084fc;margin-top:4px;">↳ 图谱路径: ${c.graph_via}</div>` : ''}
+            ${c.graph_via ? `<div style="color:#c084fc;margin-top:4px;">↳ 图谱路径: ${escHtml(c.graph_via)}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -649,7 +890,7 @@
 
       document.querySelector('#ablationTable tbody').innerHTML = stages.map(s => `
         <tr>
-          <td><b>${s.stage_label}</b></td>
+          <td><b>${escHtml(s.stage_label)}</b></td>
           <td>${s.hit_at_1}%</td>
           <td><b style="color:#38bdf8;">${s.hit_at_5}%</b></td>
           <td>${s.mrr_at_5}</td>
@@ -668,7 +909,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:18px;font-size:13.5px;">
           <span class="stat-pill">冷启动端到端耗时: <b>${cb.cold_miss_ms} ms</b></span>
           <span class="stat-pill">L1 精确缓存命中: <b>${cb.l1_exact_hit_ms} ms</b></span>
-          <span class="stat-pill">L2 语义改写命中: <b>${cb.l2_semantic_hit_ms} ms (${cb.l2_layer || ''})</b></span>
+          <span class="stat-pill">L2 语义改写命中: <b>${cb.l2_semantic_hit_ms} ms (${escHtml(cb.l2_layer || '')})</b></span>
           <span class="stat-pill">单篇微调淘汰缓存 Key 数: <b>${cb.reverse_index_invalidated_keys} 条 (0 脏读)</b></span>
         </div>
       `;
@@ -680,8 +921,29 @@
       document.getElementById('stDocs').textContent = g.total_docs;
       document.getElementById('stChunks').textContent = g.total_children;
       document.getElementById('stEdges').textContent = g.total_edges;
+      const dist = g.degree_bucket_distribution || {};
+      document.getElementById('stHubs').textContent = dist['>10'] ?? 0;
       const cs = g.cache_stats || {};
       document.getElementById('stCache').textContent = (cs.exact_hits || 0) + (cs.semantic_hits || 0);
+
+      // Degree Bucket Topology Distribution
+      const bucketOrder = ['0', '1-2', '3-5', '6-10', '>10'];
+      const totalDocs = Math.max(1, Number(g.total_docs || 1));
+      const dEl = document.getElementById('degreeBucketStats');
+      if (dEl) {
+        dEl.innerHTML = bucketOrder.map(b => {
+          const cnt = Number(dist[b] || 0);
+          const pct = Math.round((cnt / totalDocs) * 100);
+          const isHub = b === '>10';
+          return `
+            <div class="bucket-row">
+              <span><b>deg⁻ ${escHtml(b)}</b>${isHub ? ' 🔥' : ''}</span>
+              <div class="bucket-track"><div class="bucket-fill ${isHub ? 'hub' : ''}" style="width:${pct}%"></div></div>
+              <span style="text-align:right;color:var(--muted);">${cnt} 篇</span>
+            </div>
+          `;
+        }).join('') + `<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">最新语料基准日期 (dynamic t_ref): <b>${escHtml(g.max_doc_date || '-')}</b></div>`;
+      }
 
       // Populate select for live hot-sync
       const sel = document.getElementById('editDocSelect');
@@ -707,8 +969,11 @@
 
       document.getElementById('docInventory').innerHTML = (g.nodes || []).map(n => `
         <div class="trace-step">
-          <span>${n.doc_type === 'pdf' ? '📕' : '📝'} ${n.title}</span>
-          <span class="badge ${n.version_status === 'deprecated' ? 'b-red' : 'b-green'}">${n.created_at}</span>
+          <span>${n.doc_type === 'pdf' ? '📕' : '📝'} ${escHtml(n.title)}</span>
+          <span style="display:flex;gap:5px;align-items:center;">
+            ${degreeBadgeHtml(n.in_degree, n.degree_bucket)}
+            <span class="badge ${n.version_status === 'deprecated' ? 'b-red' : 'b-green'}">${escHtml(n.created_at)}</span>
+          </span>
         </div>
       `).join('');
 
@@ -722,7 +987,8 @@
       const pos = {};
       nodes.forEach((n, i) => {
         const ang = (2 * Math.PI * i) / nodes.length;
-        const ring = (i % 2 === 0) ? 1.0 : 0.68;
+        const isHub = Number(n.in_degree || 0) > 10;
+        const ring = isHub ? 0.38 : ((i % 2 === 0) ? 1.0 : 0.72);
         pos[n.doc_id] = {
           x: cx + rx * ring * Math.cos(ang),
           y: cy + ry * ring * Math.sin(ang),
@@ -735,17 +1001,21 @@
         const s = pos[l.source], t = pos[l.target];
         if (!s || !t) return;
         const col = l.type === 'superseded_by' ? '#f59e0b' : '#3b82f6';
-        html += `<line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="${col}" stroke-opacity="0.55" stroke-width="1.6" />`;
+        html += `<line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="${col}" stroke-opacity="0.48" stroke-width="1.5" />`;
       });
 
       Object.values(pos).forEach(p => {
         const n = p.node;
-        const fill = n.doc_type === 'pdf' ? '#a855f7' : (n.version_status === 'deprecated' ? '#ef4444' : '#10b981');
+        const deg = Number(n.in_degree || 0);
+        const isHub = deg > 10;
+        const r = isHub ? 12 : Math.min(10, 6.5 + deg * 0.4);
+        const fill = isHub ? '#f59e0b' : (n.doc_type === 'pdf' ? '#a855f7' : (n.version_status === 'deprecated' ? '#ef4444' : '#10b981'));
+        const stroke = isHub ? '#fef08a' : '#0f172a';
         const shortTitle = n.title.length > 12 ? n.title.slice(0, 12) + '..' : n.title;
         html += `
           <g>
-            <circle cx="${p.x}" cy="${p.y}" r="8" fill="${fill}" stroke="#0f172a" stroke-width="2" />
-            <text x="${p.x}" y="${p.y + 19}" fill="#cbd5e1" font-size="10.5" text-anchor="middle">${shortTitle}</text>
+            <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isHub ? 2.5 : 1.8}" />
+            <text x="${p.x}" y="${p.y + r + 12}" fill="${isHub ? '#fde68a' : '#cbd5e1'}" font-size="10" text-anchor="middle">${escHtml(shortTitle)}${isHub ? ` (${deg})` : ''}</text>
           </g>
         `;
       });

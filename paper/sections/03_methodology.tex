@@ -1,0 +1,275 @@
+\section{Methodology}
+\label{sec:methodology}
+
+Figure~\ref{fig:architecture} summarizes the end-to-end architecture of \sys{}. Rather than constructing a costly LLM-extracted entity knowledge graph from scratch, \sys{} treats a user's hyperlinked repository natively as an evolving Personal Knowledge Graph (PKG) and coordinates four tightly coupled stages: (1) degree-debiased bidirectional graph retrieval with zero-overhead semantic gating, (2) temporal intent gating paired with zero-metadata implicit conflict detection, (3) a four-state conflict-aware Corrective RAG controller with honest citation auditing, and (4) evolution-ready incremental synchronization and cost-aware multimodal ingestion.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    node distance=0.55cm and 0.65cm,
+    stage/.style={draw, rounded corners=3pt, align=center, inner sep=4.5pt, minimum height=0.85cm, minimum width=2.2cm},
+    offbox/.style={stage, fill=gray!10, draw=gray!65!black},
+    retbox/.style={stage, fill=blue!10, draw=blue!60!black, thick},
+    tempbox/.style={stage, fill=orange!12, draw=orange!75!black, thick},
+    cragbox/.style={stage, fill=purple!10, draw=purple!65!black, thick},
+    outbox/.style={stage, fill=green!12, draw=green!55!black, thick},
+    group/.style={draw=gray!55, dashed, rounded corners=5pt, inner sep=7pt},
+    arr/.style={-{Stealth[length=4.5pt]}, thick}
+]
+
+% --- Offline Strip (Top) ---
+\node[offbox] (src) {\textbf{Evolving PKM}\\MD / 2-Col PDF / PNG};
+\node[offbox, right=0.6cm of src] (triage) {\textbf{Multimodal Triage}\\Filter / OCR / VLM};
+\node[offbox, right=0.6cm of triage] (sha) {\textbf{2-Level SHA-256}\\File + Chunk Diff Sync};
+\node[offbox, right=0.6cm of sha] (idx) {\textbf{Hybrid + PKG Store}\\Qdrant / BM25 / SQLite};
+\node[offbox, right=0.6cm of idx] (cache) {\textbf{L1/L2 Cache}\\Doc$\to$Key Invalidation};
+
+\draw[arr] (src) -- (triage);
+\draw[arr] (triage) -- (sha);
+\draw[arr] (sha) -- (idx);
+\draw[arr] (idx) -- (cache);
+
+\node[above=0.18cm of sha, font=\sffamily\scriptsize\bfseries, text=gray!70!black] (offlbl) {Offline Evolution-Ready Ingestion \& Zero-Stale-Read Synchronization (Sec.~\ref{sec:method_engineering})};
+\begin{scope}[on background layer]
+\node[group, fill=gray!4, fit=(offlbl)(src)(triage)(sha)(idx)(cache)] (offgrp) {};
+\end{scope}
+
+% --- Online Retrieval Strip (Middle) ---
+\node[retbox, below=1.05cm of src] (qnode) {\textbf{Query $q$}\\+ Intent $I(q), \alpha(q)$};
+\node[retbox, right=0.6cm of qnode] (seed) {\textbf{Hybrid Recall}\\Dense + BM25 $\to \mathcal{S}$};
+\node[retbox, right=0.6cm of seed] (debias) {\textbf{Degree-Debiased 1-Hop}\\$S_{\text{graph}}$ + $\cos(\mathbf{e}_q,\mathbf{e}_v)$};
+\node[retbox, right=0.6cm of debias] (rrf) {\textbf{Weighted RRF}\\+ Cross-Encoder $S_{\text{ce}}$};
+\node[tempbox, right=0.6cm of rrf] (temp) {\textbf{Temporal Gate}\\$S_{\text{final}}(q,c)$ \& $P_{\text{contra}}$};
+
+\draw[arr] (qnode) -- (seed);
+\draw[arr] (seed) -- (debias);
+\draw[arr] (debias) -- (rrf);
+\draw[arr] (rrf) -- (temp);
+\draw[arr, dotted, gray!70!black] (idx.south) -- (debias.north);
+
+% --- CRAG & Generation Strip (Bottom) ---
+\node[cragbox, below=0.95cm of temp] (crag) {\textbf{Conflict-Aware CRAG}\\$\max S_{\text{ce}}$ \& Entropy $H_{\text{conflict}}$};
+\node[cragbox, left=0.8cm of crag] (rewrite) {\textbf{Low-Conf Rewrite}\\1$\times$ Query Expand / $2\times$ Recall};
+\node[outbox, left=0.8cm of rewrite] (refuse) {\textbf{Calibrated Abstain}\\\texttt{REFUSED\_UNANSWERABLE}};
+\node[outbox, left=0.8cm of refuse] (gen) {\textbf{Dynamic LLM Tier}\\Standard (8B/14B) vs Flagship (27B)};
+\node[outbox, left=0.8cm of gen] (audit) {\textbf{Honest Audit}\\ALCE Citation Prec/Rec};
+
+\draw[arr] (temp.south) -- (crag.north);
+\draw[arr] (crag.west) -- node[above, font=\scriptsize]{$<\tau_{\text{low}}$} (rewrite.east);
+\draw[arr] (rewrite.north) -- ++(0,0.3) -| node[near start, above, font=\scriptsize]{retry (max 1)} (seed.south);
+\draw[arr] (rewrite.west) -- node[above, font=\scriptsize]{$<\tau_{\text{ref}}$} (refuse.east);
+\draw[arr] (crag.south) -- ++(0,-0.35) -| node[near start, below, font=\scriptsize]{Direct ($H<\tau_H$) / Arbitrate ($H\ge\tau_H \lor |\mathcal{A}|>0$)} (gen.south);
+\draw[arr] (gen.west) -- (audit.east);
+
+\node[above=0.18cm of debias, font=\sffamily\scriptsize\bfseries, text=blue!65!black] (onlbl) {Online Degree-Debiased Retrieval, Temporal Conflict Arbitration \& Conflict-Aware CRAG (Secs.~\ref{sec:method_graph}--\ref{sec:method_crag})};
+\begin{scope}[on background layer]
+\node[group, fill=blue!2, fit=(onlbl)(qnode)(seed)(debias)(rrf)(temp)(crag)(rewrite)(refuse)(gen)(audit)] (ongrp) {};
+\end{scope}
+
+\end{tikzpicture}%
+}
+\caption{System architecture of \sys{}. Offline ingestion maintains a synchronized hybrid index and native WikiLink graph via two-level SHA-256 hashing and multimodal triage. Online processing combines degree-debiased bidirectional graph expansion, intent-conditioned temporal calibration, zero-metadata implicit conflict detection, and a four-state Conflict-Aware CRAG controller with dynamic model routing and sentence-level citation auditing.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Problem Formulation}
+\label{sec:method_problem}
+
+Let an evolving Personal Knowledge Graph at observation time $t_{\text{ref}}$ be modeled as a directed, attributed multigraph $\mathcal{G} = (\mathcal{D}, \mathcal{E}, \mathcal{C}, \Phi)$, where:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item $\mathcal{D} = \{d_1, \dots, d_{|\mathcal{D}|}\}$ denotes the set of multimodal source documents (Markdown notes, multi-column PDF reports, and visual artifacts), each associated with a creation or revision timestamp $t_d$, optional version metadata $(\text{topic}(d), \text{status}(d))$, and a set of hierarchical parent passages $\mathcal{P}_d$ partitioned into fine-grained child chunks $\mathcal{C}_d \subset \mathcal{C}$ with normalized dense embeddings $\mathbf{e}_c \in \R^{d_{\text{emb}}}$.
+    \item $\mathcal{E} \subseteq \mathcal{D} \times \mathcal{D} \times \mathcal{R} \times \R_{>0}$ is the directed hyperlink edge set extracted natively from Markdown \texttt{[[WikiLink]]} references ($r = \text{wikilink}$) and optional version pointers ($r = \text{superseded\_by}$), with base edge weights $w_0(u, v) > 0$.
+    \item For every document $v \in \mathcal{D}$, its \emph{distinct incoming backlink degree} is $\degin(v) = |\{u \in \mathcal{D} \setminus \{v\} : (u, v) \in \mathcal{E}\}|$. Following empirical PKM link distributions, nodes are stratified into five topological degree buckets: $\{0\}$, $\{1\text{--}2\}$, $\{3\text{--}5\}$, $\{6\text{--}10\}$, and $\{>10\}$ (hubs / Maps of Content).
+    \item $\Phi$ represents latent cross-period factual evolution: two chunks $c_{\text{old}} \in \mathcal{C}_{d_a}$ and $c_{\text{new}} \in \mathcal{C}_{d_b}$ with $t_{d_a} < t_{d_b}$ may assert mutually incompatible claims even when $\text{topic}(d_a) = \text{topic}(d_b) = \emptyset$ and $\text{status}(d_a) = \text{status}(d_b) = \text{active}$ (\emph{zero-metadata implicit conflict}).
+\end{itemize}
+
+Given a user query $q$ with dense representation $\mathbf{e}_q \in \R^{d_{\text{emb}}}$, the goal is to retrieve an evidence set $\mathcal{K}(q) \subset \mathcal{C}$ ($|\mathcal{K}(q)| \le K$), detect any active or implicit temporal conflicts $\mathcal{A}(q)$, decide whether to answer directly, arbitrate conflicts, refine the query, or abstain (when $q$ is near-OOD), and produce an attributed response $\hat{y}$ whose inline chunk citations are strictly entailment-verified against $\mathcal{K}(q)$.
+
+\subsection{Degree-Debiased Bidirectional Graph Retrieval}
+\label{sec:method_graph}
+
+First-stage hybrid recall executes dense retrieval over BGE-M3 embeddings \citep{chen2024bgem3} and sparse BM25 retrieval \citep{robertson2009bm25} over child chunks $\mathcal{C}$, yielding ranked candidate lists $R_{\text{dense}}(q)$ and $R_{\text{bm25}}(q)$. Let $\mathcal{S} \subset \mathcal{D}$ denote the ordered set of top-$N_s$ distinct seed documents (default $N_s = 4$) extracted from the union of top dense and sparse hits.
+
+\paragraph{Hub-Node Pollution in Un-Debiased Expansion.}
+Standard bidirectional one-hop expansion traverses both outgoing links $(u, v) \in \mathcal{E}$ and incoming backlinks $(v, u) \in \mathcal{E}$ for each seed $u \in \mathcal{S}$, aggregating neighbor weight $w_{\text{edge}}(u, v)$ (incorporating seed-rank decay $1 / (1 + 0.22 \cdot \text{rank}(u))$ and direction weight $1.0$ for outgoing WikiLinks, $0.92$ for incoming backlinks, and $1.15$ for explicit \texttt{superseded\_by} edges). However, a Map of Content hub $v_{\text{hub}}$ with $\degin(v_{\text{hub}}) > 10$ connects to multiple seeds in $\mathcal{S}$ simultaneously. Summing raw edge weights systematically inflates $v_{\text{hub}}$'s graph rank regardless of whether $v_{\text{hub}}$ actually contains fine-grained semantic evidence for $q$, displacing genuine leaf notes $v_{\text{leaf}}$ with $\degin(v_{\text{leaf}}) \in \{1, 2\}$.
+
+\paragraph{Inverse-Logarithmic Degree Damping with Stored-Vector Semantic Gating.}
+Inspired by inverse-logarithmic neighbor weighting in hyperlink networks \citep{adamic2003friends} and degree-normalized graph propagation \citep{kipf2017gcn}, \sys{} scores every candidate chunk $c \in \mathcal{C}_v$ belonging to a bidirectional 1-hop neighbor document $v \in \mathcal{D} \setminus \mathcal{S}$ via a degree-debiased, semantically gated graph relevance operator:
+\begin{equation}
+\label{eq:graph_debias}
+S_{\text{graph}}(q, c) = \sum_{u \in \mathcal{N}(v) \cap \mathcal{S}} \frac{w_{\text{edge}}(u, v) \cdot g_{\text{sem}}(q, c)}{\Big(1 + \ln\big(1 + \degin(v)\big)\Big)^{\gamma}},
+\end{equation}
+where $\mathcal{N}(v)$ denotes the bidirectional one-hop neighborhood of $v$, $\gamma \ge 0$ controls hub-suppression strength (default $\gamma = 1.0$), and the stabilized logarithmic denominator is
+\begin{equation}
+\label{eq:degree_denom}
+D(v; \gamma) = \Big(1 + \ln\big(1 + \degin(v)\big)\Big)^{\gamma}.
+\end{equation}
+The semantic gate $g_{\text{sem}}(q, c) \in [0, 1]$ evaluates query-to-neighbor alignment directly from pre-indexed vectors retrieved in a single batched point lookup from Qdrant storage:
+\begin{equation}
+\label{eq:sem_gate}
+g_{\text{sem}}(q, c) = \max\!\big(0,\; \cos(\mathbf{e}_q, \mathbf{e}_c)\big).
+\end{equation}
+Within each neighbor document $v$, \sys{} ranks candidate chunks by $S_{\text{graph}}(q, c)$, retains up to $k_{\text{doc}} = 2$ top-aligned chunks per neighbor, and ranks neighbor documents by their peak chunk score $S_{\text{graph}}(q, v) = \max_{c \in \mathcal{C}_v} S_{\text{graph}}(q, c)$ before emitting up to $M_{\text{nb}} = 6$ neighbor documents (scaled by $2\times$ during CRAG retry). When semantic gating is ablated or stored vectors are unavailable, $g_{\text{sem}}(q, c)$ falls back cleanly to $1.0$. Crucially, because $\mathbf{e}_q$ is already computed during dense recall and $\mathbf{e}_c$ is fetched directly from Qdrant storage, Eq.~\eqref{eq:sem_gate} incurs \emph{zero additional embedding model invocations}.
+
+\begin{proposition}[Boundary Invariance and Monotonic Hub Suppression]
+\label{prop:debias}
+Let $D(v; \gamma) = (1 + \ln(1 + \degin(v)))^{\gamma}$ for integer incoming degree $\degin(v) \ge 0$ and $\gamma \ge 0$. Then:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Numerical Safety and Non-Amplification:} $D(v; \gamma) \ge 1$ for all $\degin(v) \ge 0$ and $\gamma \ge 0$, with $D(v; \gamma) = 1$ if and only if $\degin(v) = 0$ or $\gamma = 0$. Unlike raw $\ln(1 + \degin(v))$ (which vanishes at $\degin = 0$ and falls below $1$ at $\degin = 1$, spuriously amplifying degree-1 nodes by $1/\ln 2 \approx 1.44\times$), $D(v; \gamma)$ never divides by zero and never amplifies any node.
+    \item \textbf{Exact Baseline Recovery:} Setting $\gamma = 0$ and disabling $g_{\text{sem}}$ recovers the exact un-debiased bidirectional 1-hop propagation score $\sum_{u \in \mathcal{N}(v) \cap \mathcal{S}} w_{\text{edge}}(u, v)$.
+    \item \textbf{Strict Hub Damping Ratio:} For any hub $v_{\text{hub}}$ and leaf $v_{\text{leaf}}$ sharing equal edge weight $w_{\text{edge}}$ and semantic gate $g_{\text{sem}} > 0$ from a seed $u$, whenever $\degin(v_{\text{hub}}) > \degin(v_{\text{leaf}})$ and $\gamma > 0$,
+    \begin{equation}
+    \label{eq:hub_ratio}
+    \frac{S_{\text{graph}}(q, v_{\text{hub}})}{S_{\text{graph}}(q, v_{\text{leaf}})} = \left(\frac{1 + \ln(1 + \degin(v_{\text{leaf}}))}{1 + \ln(1 + \degin(v_{\text{hub}}))}\right)^{\gamma} < 1,
+    \end{equation}
+    which decreases strictly with both $\degin(v_{\text{hub}})$ and $\gamma$.
+\end{enumerate}
+\end{proposition}
+
+\emph{Worked Illustration.} Suppose seed document $u$ links simultaneously to a broad architecture MOC hub $v_{\text{hub}}$ ($\degin = 25$, cosine alignment $g_{\text{sem}} = 0.42$) and a specific leaf specification $v_{\text{leaf}}$ ($\degin = 2$, cosine alignment $g_{\text{sem}} = 0.74$), both with $w_{\text{edge}} = 1.0$. Under un-debiased expansion ($\gamma=0, g_{\text{sem}}\equiv 1$), both receive score $1.0$ (and if two seeds link to $v_{\text{hub}}$, the hub scores $2.0$ and outranks the leaf). Under \sys{} at $\gamma=1.0$, $D(v_{\text{hub}}; 1) = 1 + \ln(26) \approx 4.26$ versus $D(v_{\text{leaf}}; 1) = 1 + \ln(3) \approx 2.10$, yielding $S_{\text{graph}}(q, v_{\text{hub}}) = 0.42 / 4.26 = 0.099$ (or $0.197$ even with two incoming seeds) versus $S_{\text{graph}}(q, v_{\text{leaf}}) = 0.74 / 2.10 = 0.352$---cleanly elevating the targeted leaf note above the generic MOC hub.
+
+\paragraph{Three-Way Score-Weighted RRF and Cross-Encoder Reranking.}
+Ranking expanded neighbor chunks by $S_{\text{graph}}(q, c)$ yields the third retrieval channel $R_{\text{graph}}(q)$. All three channels are merged via score-modulated weighted Reciprocal Rank Fusion \citep{cormack2009rrf}:
+\begin{equation}
+\label{eq:rrf}
+S_{\text{rrf}}(q, c) = \frac{\omega_{\text{dense}}}{k_{\text{rrf}} + \text{rank}_{\text{dense}}(c)} + \frac{\omega_{\text{bm25}}}{k_{\text{rrf}} + \text{rank}_{\text{bm25}}(c)} + \frac{\omega_{\text{graph}} \cdot S_{\text{graph}}(q, c)}{k_{\text{rrf}} + \text{rank}_{\text{graph}}(c)},
+\end{equation}
+with $k_{\text{rrf}} = 60$, $(\omega_{\text{dense}}, \omega_{\text{bm25}}, \omega_{\text{graph}}) = (1.0, 0.85, 0.75)$, and zero contribution for channels in which $c$ does not appear. Modulating the graph RRF term by $S_{\text{graph}}(q, c)$ propagates degree damping and semantic gating directly into rank fusion rather than discarding score magnitude after neighbor sorting. After deduplicating child chunks by parent identifier to preserve section diversity, the top $\max(10, 2K)$ fused candidates are rescored against the \emph{original} user query by an ONNX-quantized cross-encoder (\texttt{BAAI/bge-reranker-base}) \citep{nogueira2019monobert,xiao2024cpack}, yielding calibrated relevance probabilities $S_{\text{ce}}(q, c) = \sigma(\text{logit}_{\text{ce}}(q, c)) \in (0, 1)$.
+
+\paragraph{Time Complexity Analysis.}
+Because graph edges reside in an indexed SQLite adjacency table (\texttt{idx\_graph\_src}, \texttt{idx\_graph\_dst}) and incoming degrees are pre-aggregatable in $O(|\mathcal{E}|)$ offline, online one-hop degree-debiased expansion inspects at most $|\mathcal{S}| \cdot \bar{d}$ incident edges (producing at most $|\mathcal{S}| \cdot \bar{d}$ unique 1-hop neighbor documents) and retrieves up to $k_{\text{fetch}} = \max(3\,k_{\text{doc}}, 6) = 6$ candidate chunks per neighbor in a single batched Qdrant vector fetch (evaluating at most $k_{\text{fetch}} \cdot |\mathcal{S}| \cdot \bar{d}$ dot products of dimension $d_{\text{emb}}$), before retaining the top $k_{\text{doc}} = 2$ chunks per neighbor and emitting at most $k_{\text{doc}} \cdot M_{\text{nb}} = 12$ expanded chunks into RRF fusion. Thus, online graph expansion runs in $O(|\mathcal{S}| \cdot \bar{d} \cdot k_{\text{fetch}} \cdot d_{\text{emb}})$ time---strictly independent of total corpus size $|\mathcal{D}|$ and requiring zero LLM tokens.
+
+\subsection{Temporal Intent Gating and Zero-Metadata Implicit Conflict Resolution}
+\label{sec:method_temporal}
+
+Applying a uniform recency boost across all queries improves freshness on current-state questions but systematically penalizes historical and comparative queries. \sys{} resolves this tension by conditioning temporal calibration on explicit query intent while detecting cross-period contradictions without relying on manual deprecation labels.
+
+\paragraph{Temporal Intent Classification.}
+Given query $q$, our \texttt{TemporalIntentClassifier} assigns a categorical intent $I(q) \in \{\text{latest}, \text{historical}, \text{diachronic}\}$, an intent gating coefficient $\alpha(q) \in [0, 1]$, and an optional target year $y^*(q)$ (or ISO date):
+\begin{equation}
+\label{eq:intent_alpha}
+\alpha(q) = \begin{cases}
+1.0, & \text{if } I(q) = \text{latest} \quad (\text{default current-state intent}), \\
+0.0, & \text{if } I(q) = \text{historical} \quad (\text{e.g., ``in 2024'', ``why was X deprecated?''}), \\
+0.3, & \text{if } I(q) = \text{diachronic} \quad (\text{e.g., ``compare v1 vs.\ v3'', ``evolution''}).
+\end{cases}
+\end{equation}
+The classifier supports a deterministic, zero-latency bilingual (Chinese + English) lexical-syntactic cue parser extracting explicit years, temporal prepositions, historical rationale cues, and evolution comparison markers, as well as an optional LLM-backed classification mode for ambiguous phrasing.
+
+\paragraph{Intent-Conditioned Temporal Scoring.}
+Let $t_{\text{ref}} = \max_{d \in \mathcal{D}} t_d$ denote the dynamic corpus reference date (eliminating hardcoded calendar cutoffs), $\Delta t(c) = \max(0, (t_{\text{ref}} - t_c)_{\text{days}})$ be the document age in days, and $\lambda = \ln(2) / T_{1/2}$ be the exponential decay rate parameterized by half-life $T_{1/2}$ (default $T_{1/2} = 365.0$ days). Let $\I_{\text{active}}(c) = 1.0$ if $\text{status}(c) \neq \text{deprecated}$ and $\I_{\text{active}}(c) = \rho_{\text{dep}}$ otherwise (default $\rho_{\text{dep}} = 0.55$). The temporally calibrated score is computed as:
+\begin{equation}
+\label{eq:temporal_score}
+S_{\text{final}}(q, c) = \begin{cases}
+S_{\text{ce}}(q, c) \cdot (1 + 1.25\,\delta_{\text{align}}), & \text{if } I(q) = \text{historical} \land t_c = t^*(q), \\[4pt]
+S_{\text{ce}}(q, c) \cdot (1 + \delta_{\text{align}}), & \text{if } I(q) = \text{historical} \land \text{year}(t_c) = y^*(q), \\[4pt]
+S_{\text{ce}}(q, c) \cdot \Big(1 - \alpha(q) + \alpha(q) \cdot e^{-\lambda \Delta t(c)} \cdot \I_{\text{active}}(c)\Big), & \text{otherwise},
+\end{cases}
+\end{equation}
+where $\delta_{\text{align}} = 0.12$ provides a bounded target-date alignment boost ($+12\%$ for matching year $y^*(q)$, $+15\%$ for exact ISO date $t^*(q)$) when a historical query specifies a temporal anchor. Observe three desirable regimes of Eq.~\eqref{eq:temporal_score}:
+(i) for \emph{latest} queries ($\alpha = 1.0$), Eq.~\eqref{eq:temporal_score} reduces to $S_{\text{ce}}(q,c) \cdot e^{-\lambda \Delta t(c)} \cdot \I_{\text{active}}(c)$, strongly elevating current documentation over stale or deprecated entries;
+(ii) for \emph{historical} queries ($\alpha = 0.0$), both exponential recency decay and deprecation penalties vanish completely ($1 - 0 + 0 = 1$), while matching historical dates receive alignment preference;
+(iii) for \emph{diachronic} queries ($\alpha = 0.3$), temporal discounting is attenuated by $70\%$, allowing both earlier and newer versions to survive top-$K$ cutoff for side-by-side synthesis.
+
+\paragraph{Zero-Metadata Implicit Conflict Detection.}
+Prior heuristic pipelines detect temporal conflicts only when documents share an explicit \texttt{topic\_key} or carry a manual \texttt{status: deprecated} tag---an oracle assumption rarely satisfied in real PKMs. In \sys{}, oracle topic peer lookup is disabled by default (\texttt{allow\_oracle\_topic\_lookup = False}) to prevent metadata leakage. Instead, our \texttt{ImplicitConflictDetector} discovers contradictions purely from text, embeddings, and timestamps in two stages:
+
+\emph{Stage A (Temporal-Semantic Candidate Pairing):} Among retrieved candidates (top-$K$ anchored against the reranked candidate pool of size $\max(K, 10)$), form temporally ordered pairs $(c_{\text{old}}, c_{\text{new}})$ from distinct documents ($d_{\text{old}} \neq d_{\text{new}}$) satisfying:
+\begin{equation}
+\label{eq:implicit_pair}
+(t_{c_{\text{new}}} - t_{c_{\text{old}}})_{\text{days}} \ge \tau_{\text{days}} \quad \land \quad \Big(\cos(\mathbf{e}_{c_{\text{old}}}, \mathbf{e}_{c_{\text{new}}}) \ge \tau_{\text{sim}} \;\lor\; \mathcal{O}_{\text{param}}(c_{\text{old}}, c_{\text{new}}) > 0\Big),
+\end{equation}
+with defaults $\tau_{\text{days}} = 14$ days and $\tau_{\text{sim}} = 0.62$, where $\mathcal{O}_{\text{param}}$ measures shared structured parameter keys, technical architecture slot overlap, or high bilingual title/token overlap (strictly without accessing \texttt{topic\_key} or \texttt{version\_status}).
+
+\emph{Stage B (Contradiction Probability Scoring and Disjoint-Scope Guard):} Each candidate pair is assigned a contradiction probability $P_{\text{contra}}(c_{\text{old}}, c_{\text{new}}) \in [0, 1]$ via a pluggable verification backend:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Deterministic Structured Claim, Slot-Substitution, and Polarity Scorer (default offline):} Strips date stamps to prevent false timestamp diffs, normalizes numeric quantities into canonical physical units (e.g., $30\,\text{s} \equiv 30000\,\text{ms}$, $\text{GB} \to \text{MB}$), and combines four additive signals: (a) numeric divergence ($\ge 12\%$ relative difference) on shared canonical or \texttt{key=value} parameters; (b) mutually exclusive technical slot substitutions across 14 engineering categories (e.g., vector database \texttt{Chroma} $\to$ \texttt{Qdrant}, quantization \texttt{FP16} $\to$ \texttt{FP8}, RPC protocol, consensus engine); (c) affirmative/negative polarity flips and bilingual supersession verbs (e.g., ``migrated from'', ``replaced'', ``no longer'', ``已弃用'', ``切换为''); and (d) topic affinity bonus. Crucially, to prevent false conflict alerts between lexical near-twin sibling services or staging-versus-production notes (e.g., \emph{Order Gateway} vs.\ \emph{Payment Gateway}), a \emph{disjoint-scope guard} applies a $-0.42$ penalty whenever document titles indicate distinct service or environment scopes unless the newer note explicitly cites replacing the older scope.
+    \item \textbf{Neural NLI Cross-Encoder / LLM Verifier (optional):} Computes premise--hypothesis contradiction probability via a multilingual NLI cross-encoder (\texttt{transformers\_nli}, blended $0.6\,P_{\text{NLI}} + 0.4\,P_{\text{heur}}$) or zero-shot LLM verifier (\texttt{llm}).
+\end{enumerate}
+Whenever $P_{\text{contra}}(c_{\text{old}}, c_{\text{new}}) \ge \theta_c$ (default $\theta_c = 0.55$), \sys{} emits a structured \texttt{ConflictAlert} tagged \texttt{conflict\_type="implicit"} (alongside \texttt{contradiction\_prob}, \texttt{conflicting\_claims}, \texttt{semantic\_similarity}, and \texttt{day\_gap}). When explicit deprecation metadata co-exists in the retrieved pool, explicit alerts are likewise recorded (\texttt{conflict\_type="explicit"}) so both regimes share a unified downstream arbitration interface.
+
+\subsection{Conflict-Aware CRAG State Machine and Honest Citation Auditing}
+\label{sec:method_crag}
+
+Standard CRAG \citep{yan2024crag} evaluates retrieval strictly along a single relevance axis and defaults to open-web search when local retrieval fails. To support privacy-preserving closed-world PKGs and temporal contradictions, we formalize \emph{evidence conflict entropy} and generalize CRAG into a four-state machine.
+
+\paragraph{Evidence Conflict Entropy.}
+Given the top-$K$ reranked chunks $\{c_1, \dots, c_K\}$ and detected conflict alerts $\mathcal{A}$, we compute normalized relevance weights over the evidence set:
+\begin{equation}
+\label{eq:evidence_weights}
+w_i = \frac{\max\big(S_{\text{ce}}(q, c_i),\; 0.05\big)}{\sum_{j=1}^{K} \max\big(S_{\text{ce}}(q, c_j),\; 0.05\big)}, \qquad \sum_{i=1}^{K} w_i = 1.
+\end{equation}
+For each evidence chunk $c_i$, we define its staleness-conflict risk $\pi_i \in [0, 1]$ as the maximum contradiction probability among alerts in which $c_i$ appears as the superseded (older) source, or $0.5$ if $c_i$ carries an explicit deprecated status while an active counterpart co-exists in the top-$K$ context:
+\begin{equation}
+\label{eq:stale_risk}
+\pi_i = \max\!\left(\max_{\substack{a \in \mathcal{A}\\ c_i = a.\text{older}}} P_{\text{contra}}(a),\;\; 0.5 \cdot \I\big[\text{status}(c_i)=\text{deprecated} \land \exists c_j \text{ active}\big]\right).
+\end{equation}
+Aggregating across top-$K$ evidence yields the expected stale-evidence probability $p_{\text{stale}}$ and binary \emph{conflict entropy} $H_{\text{conflict}} \in [0, 1]$:
+\begin{equation}
+\label{eq:conflict_entropy}
+p_{\text{stale}} = \min\!\left(0.95,\; \sum_{i=1}^{K} w_i \, \pi_i\right), \qquad H_{\text{conflict}} = -p_{\text{stale}}\log_2 p_{\text{stale}} - (1 - p_{\text{stale}})\log_2(1 - p_{\text{stale}}),
+\end{equation}
+with the standard convention $0 \log_2 0 = 0$. When all top-$K$ evidence is mutually consistent ($\pi_i = 0$), $H_{\text{conflict}} = 0$; when high-scoring chunks contain substantial contradictory or stale evidence ($p_{\text{stale}} \to 0.5$), $H_{\text{conflict}}$ approaches its maximum of $1.0$, signaling maximal epistemic ambiguity.
+
+\paragraph{Four-State Controller and Dynamic LLM Tier Routing.}
+Let $s_{\max} = \max_{i \in \{1, 2\}} S_{\text{ce}}(q, c_i)$ denote the peak raw cross-encoder confidence among the top-2 ranked candidates (evaluated strictly on the original user query prior to temporal discounting so valid historical evidence is never falsely rejected as irrelevant). Controlled by thresholds $\tau_{\text{low}} = 0.25$, $\tau_{\text{ref}} = 0.08$, and $\tau_H = 0.35$, Algorithm~\ref{alg:chronodebias} routes every query into one of four explicit states:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \texttt{REFUSED\_UNANSWERABLE}: If $s_{\max} < \tau_{\text{ref}}$ after at most one CRAG rewrite attempt (or if no candidate survives recall), the pipeline terminates generation and returns a calibrated closed-world abstention message citing the confidence deficit, preventing near-OOD hallucination.
+    \item \texttt{CONFLICT\_ARBITRATION}: When $s_{\max} \ge \tau_{\text{ref}}$ and ($|\mathcal{A}| > 0$ or $H_{\text{conflict}} \ge \tau_H$), contradictory cross-period evidence is surfaced from the retrieved pool into the context window, structured conflict diff cards are attached, and \texttt{recommended\_llm\_tier} is escalated to \texttt{"flagship"} (27B class). For \emph{historical} queries ($I(q) = \text{historical}$), latest-override prompt instructions are withheld so the generator faithfully reports the requested historical era rather than overwriting it with newer specifications.
+    \item \texttt{LOW\_CONF\_REWRITE}: Initial peak confidence $s_{\max} < \tau_{\text{low}}$ triggered a bounded single-round query rewrite with $2\times$ expanded first-stage recall (retaining retry results only when peak cross-encoder relevance against the original query strictly improves) and resolved above $\tau_{\text{ref}}$ without unresolved conflicts; executes on the \texttt{standard} model tier.
+    \item \texttt{HIGH\_CONF\_DIRECT}: Initial $s_{\max} \ge \tau_{\text{low}}$ with consistent evidence ($|\mathcal{A}| = 0$ and $H_{\text{conflict}} < \tau_H$); routes directly to the fast \texttt{standard} model tier (8B--14B) with restored hierarchical parent context.
+\end{enumerate}
+
+\begin{algorithm}[t]
+\caption{\sys{} Online Retrieval, Temporal Arbitration, and Conflict-Aware CRAG}
+\label{alg:chronodebias}
+\small
+\begin{algorithmic}[1]
+\Require Query $q$, PKG index $(\mathcal{G}, \mathcal{C})$, thresholds $(\tau_{\text{low}}, \tau_{\text{ref}}, \tau_H, \theta_c)$, damping $\gamma$, top-$K$
+\Ensure Response $\hat{y}$, \texttt{crag\_state}, \texttt{recommended\_llm\_tier}, alerts $\mathcal{A}$, verified citations
+\State Check L1 Exact Hash and L2 Semantic Vector Cache ($\cos \ge 0.965$); if hit, return cached response.
+\State $(I(q), \alpha(q), y^*(q)) \gets \textsc{ClassifyTemporalIntent}(q)$ \Comment{Eq.~\eqref{eq:intent_alpha}}
+\State $\mathcal{L} \gets \textsc{RetrieveAndRank}(q, m_{\text{win}}{=}1, \gamma, I(q), \alpha(q))$ \Comment{Eqs.~\eqref{eq:graph_debias}--\eqref{eq:temporal_score}}
+\State $s_{\max} \gets \max_{c \in \mathcal{L}[:2]} S_{\text{ce}}(q, c)$; $\text{retried} \gets \text{False}$
+\If{$s_{\max} < \tau_{\text{low}}$ \textbf{and} \texttt{enable\_crag\_rewrite}}
+    \State $q' \gets \textsc{RewriteQuery}(q)$; $\text{retried} \gets \text{True}$
+    \State $\mathcal{L}' \gets \textsc{RetrieveAndRank}(q', m_{\text{win}}{=}2, \gamma, I(q), \alpha(q), \text{rerank\_q}{=}q)$
+    \State $s'_{\max} \gets \max_{c \in \mathcal{L}'[:2]} S_{\text{ce}}(q, c)$; \textbf{if} $s'_{\max} > s_{\max}$ \textbf{then} $\mathcal{L} \gets \mathcal{L}'$; $s_{\max} \gets s'_{\max}$ \textbf{end if}
+\EndIf
+\If{$|\mathcal{L}| = 0$ \textbf{or} (\texttt{enable\_crag\_refusal} \textbf{and} $s_{\max} < \tau_{\text{ref}}$)}
+    \State \Return Calibrated Abstention, \texttt{crag\_state}=\texttt{REFUSED\_UNANSWERABLE}, \texttt{tier}=\texttt{standard}
+\EndIf
+\State $\mathcal{K}(q) \gets \mathcal{L}[:K]$; $\mathcal{P}_{\text{pool}} \gets \mathcal{L}[:\max(K, 10)]$ \Comment{With restored parent contexts}
+\State $\mathcal{A} \gets \textsc{DetectConflicts}(\mathcal{K}(q), \mathcal{P}_{\text{pool}}; \theta_c)$ \Comment{Zero-metadata implicit (Eq.~\eqref{eq:implicit_pair}) + explicit}
+\State Surface paired conflict peers from $\mathcal{P}_{\text{pool}}$ into $\mathcal{K}(q)$; compute $H_{\text{conflict}}$ \Comment{Eqs.~\eqref{eq:evidence_weights}--\eqref{eq:conflict_entropy}}
+\If{$|\mathcal{A}| > 0$ \textbf{or} $H_{\text{conflict}} \ge \tau_H$}
+    \State \texttt{crag\_state} $\gets$ \texttt{CONFLICT\_ARBITRATION}; \texttt{tier} $\gets$ \texttt{flagship}
+\ElsIf{$\text{retried}$}
+    \State \texttt{crag\_state} $\gets$ \texttt{LOW\_CONF\_REWRITE}; \texttt{tier} $\gets$ \texttt{standard}
+\Else
+    \State \texttt{crag\_state} $\gets$ \texttt{HIGH\_CONF\_DIRECT}; \texttt{tier} $\gets$ \texttt{standard}
+\EndIf
+\State $\mathcal{A}_{\text{gen}} \gets \emptyset$ \textbf{if} $I(q) = \text{historical}$ \textbf{else} $\mathcal{A}$ \Comment{Preserve historical era without latest override}
+\State Generate $\hat{y}$ with inline \texttt{[chunk\_id]} prompts using \texttt{tier}; execute \textsc{HonestCitationAudit}($\hat{y}, \mathcal{K}(q)$).
+\State Register $\hat{y}$ in L1/L2 Cache under reverse index $\{d : c \in \mathcal{K}(q), c \in \mathcal{C}_d\}$; \Return output.
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Honest Sentence-Level Citation Auditing.}
+To eliminate metric inflation caused by post-hoc fallback citation injection (where unattributed responses silently receive the top-1 chunk ID), \sys{} enforces an \emph{honest citation audit} aligned with ALCE \citep{gao2023alce}. From the raw generated answer $\hat{y}$, the auditor extracts all emitted \texttt{[chunk\_id]} markers (\texttt{raw\_cited\_ids}), partitions out fabricated IDs absent from $\mathcal{K}(q)$ (\texttt{hallucinated\_citation\_ids}, which are stripped from display), and verifies each remaining citation at the sentence level: a cited chunk $c$ is added to \texttt{verified\_citation\_ids} only if the citing sentence shares nontrivial lexical/numeric entailment overlap with $c$ (or its restored parent chunk). This produces uninflated \texttt{citation\_precision} (fraction of emitted citations whose content supports the citing sentence) and \texttt{citation\_recall} (fraction of factual answer sentences carrying at least one verified supporting citation). If the generator emits zero citations, raw citation precision and recall are strictly recorded as $0.0$.
+
+\subsection{Evolution-Ready Engineering Support: Incremental Sync and Multimodal Triage}
+\label{sec:method_engineering}
+
+Sustaining a local-first evolving PKG requires avoiding corpus-wide re-indexing and eliminating wasteful vision-model invocations on decorative assets. \sys{} integrates two lightweight engineering primitives:
+
+\paragraph{Two-Level SHA-256 Incremental Synchronization and Zero-Stale-Read Caching.}
+During repository synchronization, Level-1 checks each file's cryptographic digest (\texttt{file\_hash = SHA-256(bytes)}): unchanged files short-circuit in $<1$\,ms. When a document is edited, Level-2 computes per-chunk digests (\texttt{chunk\_hash}) across its reparsed child chunks and evaluates the set difference against SQLite metadata. Unmodified chunks retain their existing vectors in Qdrant verbatim without calling the embedding model; only newly added chunks are encoded, obsolete chunks are pruned, and local SQLite \texttt{graph\_edges} are updated atomically. Simultaneously, the two-tier query cache---L1 exact normalized query hash and L2 semantic vector match ($\cos \ge 0.965$)---maintains a reverse index $\text{Doc\_ID} \to \text{Set}[\text{Cache\_Key}]$. Editing or deleting document $d$ triggers instant cascade invalidation of every cached response that depended on $d$, guaranteeing zero stale reads.
+
+\paragraph{Cost-Aware Three-Stage Multimodal Triage and Hierarchical Parsing.}
+To ingest heterogeneous PKM artifacts (Markdown, two-column PDFs with tables, and screenshots/charts) without invoking Vision-Language Models on every image, our \texttt{ImageTriageRouter} executes a three-stage funnel:
+(i) \emph{Geometric Noise Filter:} drops tiny decorative icons ($<120\times 120$\,px) and horizontal divider banners (aspect ratio $>7.5:1$) at zero token cost;
+(ii) \emph{Local OCR Route:} detects dark terminal/log screenshots (mean luminance $<75$) or high-density low-colorfulness text images ($\ge 75$ characters and colorful pixel ratio $<0.08$), applying color inversion and $1.5\times$ Lanczos upscaling for dark themes before running local PaddleOCR v4 ONNX (\texttt{RapidOCR}) \citep{du2020ppocr} with technical digit-confusion sanitization (\texttt{0/o}, \texttt{1/l}); and
+(iii) \emph{VLM / Spatial Chart Route:} routes colorful architecture diagrams and performance charts to a local VLM (\texttt{Qwen2.5-VL}) \citep{bai2025qwen25vl} (or 2D spatial coordinate topology synthesis when offline), binding extracted numeric anchors bidirectionally to original image URLs. Two-column PDFs undergo geometric column-order de-scrambling and vector table-to-Markdown conversion before Markdown header-tree Parent--Child chunking (900-char parent / 280-char child, 45-char overlap), ensuring precise child-level retrieval paired with rich parent-level generation context.

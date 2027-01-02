@@ -1,0 +1,37 @@
+% Synchronized directly from data/eval/pkm_evobench_stats.json (zero fabricated counts)
+\begin{table}[t]
+\centering
+\caption{Composition, skewed WikiLink graph topology (in-degree Gini $= 0.5123$, range $[1, 40]$, mean $4.40$, median $3$), and exact 480-query breakdown of \bench{} across 12 technical domains. All counts are verified directly from \texttt{data/eval/pkm\_evobench\_stats.json} with 100\% on-disk graph parity, zero metadata violations, and zero near-OOD corpus leaks.}
+\label{tab:dataset_stats}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Dimension} & \textbf{Category / Stratum} & \textbf{Count} & \textbf{Share (\%)} \\
+\midrule
+\multirow{4}{*}{\textbf{Corpus Assets}}
+  & Markdown Notes (12 domains) & 186 & 96.88 \\
+  & Multi-Column Vector-Table PDF Reports & 6 & 3.13 \\
+  & Visual Triage Assets (24 PNGs + 4 PDF figs: 8 OCR / 16 VLM / 4 filtered) & 28 & --- \\
+  & Hierarchical Chunks (709 Parent / 802 Child; mean 4.18/doc) & 802 & --- \\
+\midrule
+\multirow{5}{*}{\textbf{Graph Topology}}
+  & Unique Directed WikiLink Edges ($874$ typed incl.\ \texttt{superseded\_by}) & 844 & --- \\
+  & Hub Notes ($\degin > 10$, MOCs/Indices; $\degin \in [14, 40]$) & 12 & 6.25 \\
+  & Medium-High Degree ($\degin \in [6, 10]$) & 29 & 15.10 \\
+  & Medium-Low Degree ($\degin \in [3, 5]$) & 61 & 31.77 \\
+  & Leaf / Specific Notes ($\degin \in \{1, 2\}$; $0$ isolated nodes) & 90 & 46.88 \\
+\midrule
+\multirow{9}{*}{\textbf{Query Breakdown}}
+  & \texttt{single\_hop} (buckets 1--2: 30, 3--5: 24, 6--10: 20, $>$10: 16) & 90 & 18.75 \\
+  & \texttt{multi\_hop} (61 out / 17 backlink / 12 2-hop; 1--2: 19, $>$10: 16) & 90 & 18.75 \\
+  & \texttt{multimodal} (24 OCR / 12 bar chart / 12 arch diag / 12 PDF table) & 60 & 12.50 \\
+  & \texttt{temporal\_explicit} (20 labeled deprecated pairs, \texttt{latest}) & 60 & 12.50 \\
+  & \texttt{temporal\_implicit} (20 zero-metadata pairs, \texttt{latest}) & 60 & 12.50 \\
+  & \texttt{temporal\_historical} (2024/2025 target era; 2026 forbidden) & 45 & 9.38 \\
+  & \texttt{temporal\_diachronic} (15 explicit + 15 implicit v1--v3 chains) & 30 & 6.25 \\
+  & \texttt{unanswerable\_near\_ood} (in-domain across all 12 domains) & 45 & 9.38 \\
+  & \textbf{Total Stratified Queries} & \textbf{480} & \textbf{100.00} \\
+\bottomrule
+\end{tabular}
+\end{table}

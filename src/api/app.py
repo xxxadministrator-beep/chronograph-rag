@@ -22,9 +22,17 @@ class QueryRequest(BaseModel):
     enable_hybrid_bm25: Optional[bool] = None
     enable_parent_child: bool = True
     enable_graph_expansion: Optional[bool] = None
+    enable_degree_debiasing: Optional[bool] = None
+    debias_gamma: Optional[float] = None
+    enable_semantic_graph_gate: Optional[bool] = None
     enable_rerank: Optional[bool] = None
     enable_temporal_decay: Optional[bool] = None
-    enable_crag_fallback: Optional[bool] = None
+    enable_temporal_intent_gate: Optional[bool] = None
+    enable_implicit_conflict: Optional[bool] = None
+    allow_oracle_topic_lookup: Optional[bool] = None
+    enable_crag_rewrite: Optional[bool] = None
+    enable_crag_refusal: Optional[bool] = None
+    enable_crag_fallback: Optional[bool] = None  # Legacy alias preserved for backward compatibility
     use_cache: bool = True
     skip_llm_generation: bool = False
     top_k: int = 5
@@ -35,7 +43,7 @@ class LiveNoteEditRequest(BaseModel):
     append_note: str
 
 
-app = FastAPI(title="ChronoGraph-RAG Workbench API", version="1.0.0")
+app = FastAPI(title="ChronoDebias (ChronoGraph-RAG) Workbench API", version="2.0.0")
 
 _STATE: Dict[str, Any] = {}
 
@@ -94,8 +102,16 @@ def api_query(req: QueryRequest):
         enable_hybrid_bm25=req.enable_hybrid_bm25,
         enable_parent_child=req.enable_parent_child,
         enable_graph_expansion=req.enable_graph_expansion,
+        enable_degree_debiasing=req.enable_degree_debiasing,
+        debias_gamma=req.debias_gamma,
+        enable_semantic_graph_gate=req.enable_semantic_graph_gate,
         enable_rerank=req.enable_rerank,
         enable_temporal_decay=req.enable_temporal_decay,
+        enable_temporal_intent_gate=req.enable_temporal_intent_gate,
+        enable_implicit_conflict=req.enable_implicit_conflict,
+        allow_oracle_topic_lookup=req.allow_oracle_topic_lookup,
+        enable_crag_rewrite=req.enable_crag_rewrite,
+        enable_crag_refusal=req.enable_crag_refusal,
         enable_crag_fallback=req.enable_crag_fallback,
         use_cache=req.use_cache,
         skip_llm_generation=req.skip_llm_generation,
@@ -111,10 +127,64 @@ def api_graph():
     cache_mgr: LayeredCacheManager = sys_obj["cache_mgr"]
     embedder = sys_obj["embedder"]
     summary = meta_store.export_graph_summary()
+    degree_dist = meta_store.get_degree_bucket_distribution()
+    summary["degree_bucket_distribution"] = degree_dist
+    summary["hub_docs"] = [
+        {
+            "doc_id": n["doc_id"],
+            "title": n["title"],
+            "in_degree": n.get("in_degree", 0),
+            "degree_bucket": n.get("degree_bucket", "0"),
+        }
+        for n in summary.get("nodes", [])
+        if int(n.get("in_degree", 0)) > 10
+    ]
+    summary["max_doc_date"] = meta_store.get_max_doc_date()
     summary["cache_stats"] = cache_mgr.stats()
     summary["embedder_stats"] = embedder.stats() if hasattr(embedder, "stats") else {}
     summary["reranker_name"] = sys_obj["reranker"].name
     return summary
+
+
+@app.get("/api/stats")
+def api_stats():
+    """Returns compact graph hub-topology, degree-bucket distribution, and ChronoDebias runtime telemetry."""
+    sys_obj = get_system()
+    meta_store: MetadataAndGraphStore = sys_obj["meta_store"]
+    cache_mgr: LayeredCacheManager = sys_obj["cache_mgr"]
+    embedder = sys_obj["embedder"]
+    pipeline: ChronoGraphPipeline = sys_obj["pipeline"]
+    summary = meta_store.export_graph_summary()
+    degree_dist = meta_store.get_degree_bucket_distribution()
+    in_degrees = meta_store.get_doc_in_degrees()
+    max_in_degree = max(in_degrees.values(), default=0)
+    return {
+        "project": "ChronoDebias",
+        "version": app.version,
+        "total_docs": summary["total_docs"],
+        "total_parents": summary["total_parents"],
+        "total_children": summary["total_children"],
+        "total_edges": summary["total_edges"],
+        "degree_bucket_distribution": degree_dist,
+        "hub_doc_count": degree_dist.get(">10", 0),
+        "max_in_degree": max_in_degree,
+        "max_doc_date": meta_store.get_max_doc_date(),
+        "image_route_stats": summary.get("image_route_stats", {}),
+        "cache_stats": cache_mgr.stats(),
+        "embedder_stats": embedder.stats() if hasattr(embedder, "stats") else {},
+        "reranker_name": sys_obj["reranker"].name,
+        "retrieval_defaults": {
+            "debias_gamma": pipeline.default_debias_gamma,
+            "enable_degree_debiasing": pipeline.default_degree_debiasing,
+            "enable_semantic_graph_gate": pipeline.default_semantic_graph_gate,
+            "enable_temporal_intent_gate": pipeline.default_temporal_intent_gate,
+            "enable_implicit_conflict": pipeline.default_implicit_conflict,
+            "allow_oracle_topic_lookup": pipeline.default_allow_oracle_topic_lookup,
+            "conflict_entropy_threshold": pipeline.conflict_entropy_threshold,
+            "low_confidence_threshold": pipeline.low_conf_threshold,
+            "refusal_threshold": pipeline.refusal_threshold,
+        },
+    }
 
 
 @app.post("/api/sync")
@@ -157,6 +227,7 @@ def api_image(image_name: str):
     safe_name = Path(image_name).name
     candidates = [
         PROJECT_ROOT / "data" / "corpus" / "assets" / safe_name,
+        PROJECT_ROOT / "data" / "pkm_evobench" / "assets" / safe_name,
         PROJECT_ROOT / "data" / "storage" / "extracted_images" / safe_name,
         PROJECT_ROOT / "data" / "corpus" / safe_name,
     ]

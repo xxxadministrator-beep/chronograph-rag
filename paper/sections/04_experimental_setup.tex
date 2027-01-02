@@ -1,0 +1,89 @@
+\section{Experimental Setup}
+\label{sec:experimental_setup}
+
+To evaluate \sys{} rigorously without ceiling saturation or metadata leakage, we design a multi-benchmark experimental protocol spanning a newly constructed evolving multimodal PKG benchmark (\bench{}) and two public multi-hop and temporal QA benchmarks, five external baselines, statistically grounded evaluation metrics, and a heterogeneous LLM-as-a-Judge plus dual-annotator human blind review pipeline.
+
+\subsection{Benchmarks and Datasets}
+\label{sec:exp_datasets}
+
+\paragraph{\bench{} (Primary Evolving Multimodal PKG Benchmark).}
+Small synthetic RAG testbeds (fewer than 30 documents) routinely suffer from first-stage retrieval ceiling effects where naive dense bi-encoders already approach $100\%$ Hit@5, obscuring architectural trade-offs. We construct \bench{}---comprising \textbf{192 documents} (186 Markdown notes and 6 two-column vector-table PDFs accompanied by 24 standalone PNGs and 4 PDF-embedded figures, indexed into 709 parent and 802 child chunks) across 12 technical domains (Distributed Storage, LLM Serving, Vector Search, Networking/Gateway, Stream Processing, Observability, Kubernetes/Scheduling, Security/Auth, Compiler/Quantization, Database Internals, Frontend/Edge, and MLOps). Its design enforces four deliberate stress properties:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Power-Law WikiLink Graph Topology:} Spanning 844 unique directed hyperlink edges (874 typed edges including \texttt{superseded\_by}) with an incoming-degree Gini coefficient of $0.5123$ (range $[1, 40]$, median $3$, mean $4.40$), 12 explicit Maps of Content (MOCs) and overview hubs carry $\degin \in [14, 40]$, coexisting with 29 medium-high bridges ($\degin \in [6, 10]$), 61 medium-low notes ($\degin \in [3, 5]$), and 90 specific leaf notes ($\degin \in \{1, 2\}$). Hub notes mention broad cross-domain terminology without containing low-level target parameters, inducing realistic hub-node pollution during un-debiased graph expansion.
+    \item \textbf{Lexical Near-Twin Distractors:} 24 related sibling services and staging-versus-production notes share overlapping terminology (e.g., Order Gateway vs.\ Payment Gateway vs.\ Risk Gateway rate-limiting configs), breaking naive lexical/vector saturation.
+    \item \textbf{Three Distinct Temporal Evolution Structures:} (a) 20 \emph{explicit deprecated pairs} (40 notes) carrying structured \texttt{topic\_key} and \texttt{status: deprecated} frontmatter; (b) 20 \emph{zero-metadata implicit conflict pairs} (40 notes) whose older (2024/2025) and newer (2026) notes have empty \texttt{topic\_key=""}, empty \texttt{superseded\_by=""}, and default \texttt{status="active"} yet contradict each other on concrete architectures, thresholds, or SLAs; and (c) 10 \emph{three-stage evolution chains} (30 notes: 5 explicit and 5 zero-metadata implicit, $\text{v1 2024} \to \text{v2 2025} \to \text{v3 2026}$) supporting historical snapshot and diachronic queries.
+    \item \textbf{Hard In-Domain Near-OOD Unanswerable Queries:} Rather than trivial off-topic questions, 45 unanswerable items span all 12 domains and reference real systems present in the corpus (e.g., Qdrant, Raft, Flink, vLLM, gRPC, etcd) while querying parameters or incidents verified to be absent from every document, PDF table, and image in the repository.
+\end{enumerate}
+
+Table~\ref{tab:dataset_stats} summarizes the corpus composition, graph degree distribution, and exact 480-item stratified query breakdown of \bench{}. Automated verification confirms $0$ missing target documents, $0$ ungrounded expected keywords across all 435 answerable items (including live RapidOCR and PyMuPDF table checks), $0$ metadata leakage violations on implicit conflict notes, and $0$ corpus leaks on the 45 near-OOD unanswerable queries.
+
+\input{tables/table_dataset_stats}
+
+\paragraph{Public Benchmark Adaptations (External Validity).}
+To verify that our mechanisms generalize beyond synthetic PKM corpora, our unified \texttt{BenchmarkBundle} loader adapts two public benchmarks into identical document-graph-query structures:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{MultiHop-RAG} \citep{tang2024multihoprag}: English news articles with 2--4 hop cross-document queries. Because news corpora lack native WikiLinks, we construct deterministic cross-document entity-cooccurrence and citation edges to form a skewed document graph, enabling direct evaluation of degree-debiased graph expansion (RQ1, RQ3).
+    \item \textbf{TimeQA} \citep{chen2021timeqa}: Time-sensitive encyclopedic QA over evolving Wikipedia passages. We parse explicit interval timestamps into document creation/validity dates, build Wikipedia inter-passage links, and stratify queries into \emph{latest}, \emph{historical}, and \emph{diachronic} subsets to test temporal intent gating under real temporal shifts (RQ1, RQ4).
+\end{itemize}
+
+\subsection{External Baselines}
+\label{sec:exp_baselines}
+
+We evaluate \sys{} against five external baselines implemented under a unified \texttt{BaseRAGSystem} interface (\texttt{index}, \texttt{incremental\_update}, \texttt{retrieve\_and\_answer}) sharing identical chunking budgets, embedding backbone (\texttt{BGE-M3}, 1024d) \citep{chen2024bgem3}, cross-encoder reranker (\texttt{BAAI/bge-reranker-base} ONNX) \citep{xiao2024cpack}, and generator LLM:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Naive Dense RAG} \citep{karpukhin2020dpr,lewis2020rag}: Pure BGE-M3 dense top-$K$ retrieval over flat child chunks without BM25, graph propagation, reranking, or temporal awareness.
+    \item \textbf{BM25 + Cross-Encoder Reranker} \citep{robertson2009bm25,nogueira2019monobert}: First-stage sparse BM25 recall (top-24) followed by cross-encoder reranking; strong lexical precision baseline without dense semantics or graph structure.
+    \item \textbf{Standard CRAG} \citep{yan2024crag}: Corrective RAG baseline using dense retrieval and cross-encoder confidence grading with single-pass query rewrite and closed-world low-confidence abstention, but lacking degree-debiased graph expansion, temporal intent gating, and conflict entropy arbitration.
+    \item \textbf{Recency-Weighted RAG} \citep{li2003timebased}: Hybrid dense+BM25 recall with cross-encoder reranking and \emph{unconditional} exponential recency decay ($\alpha \equiv 1.0$), lacking temporal intent gating and implicit conflict detection; directly tests historical query degradation.
+    \item \textbf{GraphRAG-Lite (LightRAG / HippoRAG-style)} \citep{guo2025lightrag,gutierrez2025hipporag2}: Entity-relation graph indexing with dual-level / Personalized PageRank propagation; tracks full indexing and incremental edit costs (embedding/LLM token overhead) alongside retrieval effectiveness.
+\end{enumerate}
+
+\subsection{Evaluation Metrics}
+\label{sec:exp_metrics}
+
+We evaluate retrieval, temporal resolution, abstention, citation verifiability, and efficiency using exact formal definitions:
+
+\paragraph{Retrieval and Hub Bias Metrics.}
+Alongside standard \textbf{Hit@1}, \textbf{Hit@5}, \textbf{MRR@5}, and \textbf{Multi-Hop Full Recall@5} (fraction of multi-hop queries for which \emph{all} required supporting documents appear in top-5), we introduce two graph-diagnostic metrics:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Hub False-Positive Ratio (Hub FP Ratio):} Over top-$K$ retrieved documents $\mathcal{R}_K(q)$ with gold target set $\mathcal{D}^*(q)$ and hub set $\mathcal{H} = \{v \in \mathcal{D} : \degin(v) > 10\}$,
+    \begin{equation}
+    \label{eq:hub_fp}
+    \text{HubFP@}K = \frac{1}{|Q|} \sum_{q \in Q} \frac{|\mathcal{R}_K(q) \cap (\mathcal{H} \setminus \mathcal{D}^*(q))|}{|\mathcal{R}_K(q)|}.
+    \end{equation}
+    \item \textbf{Degree-Bucketed Hit@1:} Hit@1 stratified strictly by the target document's incoming degree bucket ($\{1\text{--}2\}, \{3\text{--}5\}, \{6\text{--}10\}, \{>10\}$), isolating whether hub suppression preserves accuracy on legitimately targeted hub queries while rescuing leaf targets.
+\end{itemize}
+
+\paragraph{Temporal Accuracy and Implicit Conflict Detection.}
+We report four subset-specific metrics: (1) \textbf{Explicit Latest-Version Accuracy} and (2) \textbf{Implicit Latest-Version Accuracy}---requiring that the generated answer includes \texttt{expected\_keywords} \emph{and} does not assert \texttt{forbidden\_keywords} (obsolete parameters) as current truth; (3) \textbf{Implicit Conflict Detection F1} (Precision, Recall, F1) evaluated strictly on zero-metadata conflict pairs with \texttt{allow\_oracle\_topic\_lookup=False}; and (4) \textbf{Historical Query Accuracy} and \textbf{Diachronic Comparison Accuracy}, verifying that historical answers retain target-era facts without being overwritten by newer versions.
+
+\paragraph{Calibrated Abstention and Honest Citation Verifiability.}
+Replacing accuracy on imbalanced unanswerable sets, we compute \textbf{Near-OOD Abstention Precision, Recall, and F1}, where a true positive ($\text{TP}_{\text{abs}}$) is refusing an unanswerable near-OOD item, a false positive ($\text{FP}_{\text{abs}}$) is falsely refusing an answerable query, and a false negative ($\text{FN}_{\text{abs}}$) is answering a near-OOD item:
+\begin{equation}
+\label{eq:abstain_f1}
+\text{Prec}_{\text{abs}} = \frac{\text{TP}_{\text{abs}}}{\text{TP}_{\text{abs}} + \text{FP}_{\text{abs}}}, \quad
+\text{Rec}_{\text{abs}} = \frac{\text{TP}_{\text{abs}}}{\text{TP}_{\text{abs}} + \text{FN}_{\text{abs}}}, \quad
+\text{F1}_{\text{abs}} = \frac{2\,\text{Prec}_{\text{abs}}\,\text{Rec}_{\text{abs}}}{\text{Prec}_{\text{abs}} + \text{Rec}_{\text{abs}}}.
+\end{equation}
+Following ALCE \citep{gao2023alce}, let $\mathcal{M}(\hat{y})$ be the multiset of inline chunk citation tags emitted in answer $\hat{y}$, $\mathcal{F}(\hat{y})$ be the set of factual sentences in $\hat{y}$, and $\text{Entails}(c, s) \in \{0, 1\}$ denote sentence-level lexical and numeric support verification between cited chunk $c \in \mathcal{K}(q)$ and citing sentence $s$:
+\begin{equation}
+\label{eq:alce_cite}
+\text{CitePrec}(\hat{y}) = \frac{1}{|\mathcal{M}(\hat{y})|} \sum_{(s, c) \in \mathcal{M}(\hat{y})} \I[c \in \mathcal{K}(q)] \cdot \text{Entails}(c, s), \qquad
+\text{CiteRec}(\hat{y}) = \frac{1}{|\mathcal{F}(\hat{y})|} \sum_{s \in \mathcal{F}(\hat{y})} \I\!\left[\exists (s, c) \in \mathcal{M}(\hat{y}) : c \in \mathcal{K}(q) \land \text{Entails}(c, s)\right],
+\end{equation}
+defined strictly as $0.0$ when $|\mathcal{M}(\hat{y})| = 0$, thereby eliminating post-hoc fallback tag inflation.
+
+\subsection{Heterogeneous External Judge and Dual-Annotator Human Blind Review}
+\label{sec:exp_judge_human}
+
+To prevent self-evaluation bias \citep{zheng2023judge} where a generator model grades its own outputs, our end-to-end semantic evaluation employs a \textbf{Heterogeneous External Judge} (configured via OpenAI-compatible APIs such as GPT-4o or DeepSeek-R1, or a cross-family local judge strictly distinct from the evaluated generator family). Following RAGAS \citep{es2024ragas}, the judge executes atomic claim decomposition to score \emph{Faithfulness}, \emph{Answer Relevancy}, \emph{Context Precision}, and \emph{Temporal Correctness} on an explicit $[0, 1]$ rubric without single-shot default fallbacks.
+
+To validate automated judge reliability, we define a \textbf{100-Item Dual-Annotator Blind Review Protocol} (\texttt{benchmarks/human\_eval.py}): 100 items are proportionally sampled across all 8 \bench{} categories, paired with per-query randomized system aliases (\texttt{SYS\_A}, \texttt{SYS\_B}, \dots) and independently shuffled annotator sheets under a sealed blinding key. Two independent domain-expert annotators rate each anonymized response across four 1--5 Likert scales---(\emph{Faithfulness}, \emph{Temporal Correctness}, \emph{Citation Support}, and \emph{Overall Quality})---plus a binary \emph{Obsolete/Unanswerable Hallucination} indicator ($0/1$). Inter-annotator agreement is quantified via unweighted and quadratic-weighted Cohen's $\kappa_w$ \citep{cohen1960kappa} alongside Fleiss' $\kappa$, and unblinded per-system means are tested for paired significance against \sys{}.
+
+\subsection{Statistical Significance Testing and Hardware Reproducibility}
+\label{sec:exp_stats_hw}
+
+Every baseline comparison (Exp~1) and single-variable ablation (Exp~2) retains per-query binary/continuous scores across all $N=480$ queries. We assess statistical significance between \sys{} and each comparator using both the two-sided \textbf{paired $t$-test} and the non-parametric \textbf{Wilcoxon signed-rank test} \citep{wilcoxon1945ranking} (complemented by McNemar's test \citep{mcnemar1947note} for paired binary outcomes), applying Benjamini--Hochberg False Discovery Rate (FDR) correction \citep{benjamini1995fdr} across multiple comparisons. Significance is annotated at $p < 0.05$ ($^{*}$) and $p < 0.01$ ($^{**}$).
+
+\paragraph{Hardware, Quantization, and Timing Isolation Statement.}
+All end-to-end GPU experiments are designed for fixed single-GPU execution on \textbf{NVIDIA A100-SXM4-40GB} (or \textbf{NVIDIA L4-24GB} for same-card multi-model Pareto comparisons) using 4-bit \texttt{Q4\_K\_M} quantized open-weight backbones (\texttt{Qwen3-8B}, \texttt{Qwen3-14B}, \texttt{Gemma3-12B}, \texttt{Qwen3.8-27B}) \citep{yang2025qwen3,kamath2025gemma3}, \texttt{Qwen2.5-VL-7B} \citep{bai2025qwen25vl} for offline chart parsing, and ONNXRuntime CUDA execution for \texttt{bge-reranker-base}. Between model runs, VRAM is explicitly purged via \texttt{keep\_alive=0} followed by one warm-up pass, and L1/L2 caches are disabled during ablation timing (\texttt{use\_cache=False}) to eliminate cold/warm cache contamination. In strict adherence to scientific comparability, latency numbers measured across distinct GPU architectures or quantization levels are never compared directly across rows.

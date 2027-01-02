@@ -1,0 +1,22 @@
+% Template table for 100-item Dual-Annotator Blind Human Evaluation
+% Matches benchmarks/human_eval.py exported filename: table_human_eval.tex
+\begin{table*}[t]
+\centering
+\caption{Blind human evaluation results (100 stratified \bench{} queries, dual-annotator Mean $\pm$ SD across 1--5 Likert dimensions and obsolete-hallucination rate) and inter-annotator agreement (Quadratic-Weighted Cohen's $\kappa_w$ and Fleiss' $\kappa$). Populated via \texttt{benchmarks/human\_eval.py aggregate} after full E2E GPU generation.}
+\label{tab:human_eval}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{System} & \textbf{Faithfulness (1--5)} & \textbf{Temporal Acc.\ (1--5)} & \textbf{Citation Supp.\ (1--5)} & \textbf{Overall Qual.\ (1--5)} & \textbf{Obs.\ Halluc.\ (\%)$\downarrow$} \\
+\midrule
+NaiveDenseRAG & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} \\
+StandardCRAG & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} \\
+RecencyWeightedRAG & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} \\
+GraphRAGLite & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} \\
+\textbf{\sys{} (Ours)} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} & \tbd{Human Eval} \\
+\midrule
+\multicolumn{6}{l}{\footnotesize Quadratic Cohen's $\kappa_w$: Faith.=\tbd{Human Eval}, Temp.=\tbd{Human Eval}, Cite=\tbd{Human Eval}, Overall=\tbd{Human Eval}; Fleiss' $\kappa$ (Overall)=\tbd{Human Eval}.} \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,170 @@
+{
+  "experiment": "Exp4_Temporal_Robustness",
+  "dataset": "pkm_evobench",
+  "n_queries": 480,
+  "skip_llm": true,
+  "temporal_subset_metrics": {
+    "NaiveDenseRAG": {
+      "explicit_latest_acc": 0.7,
+      "implicit_latest_acc": 0.0333,
+      "historical_acc": 0.9556,
+      "diachronic_acc": 1.0,
+      "explicit_latest_retrieval_acc": 0.7,
+      "implicit_latest_retrieval_acc": 0.0333,
+      "historical_retrieval_acc": 0.9556,
+      "diachronic_retrieval_acc": 1.0,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.0
+    },
+    "StandardCRAG": {
+      "explicit_latest_acc": 0.95,
+      "implicit_latest_acc": 0.35,
+      "historical_acc": 0.8,
+      "diachronic_acc": 0.7,
+      "explicit_latest_retrieval_acc": 0.95,
+      "implicit_latest_retrieval_acc": 0.35,
+      "historical_retrieval_acc": 0.8,
+      "diachronic_retrieval_acc": 0.7,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.0
+    },
+    "RecencyWeightedRAG": {
+      "explicit_latest_acc": 0.8667,
+      "implicit_latest_acc": 0.9833,
+      "historical_acc": 0.0,
+      "diachronic_acc": 0.0,
+      "explicit_latest_retrieval_acc": 0.8667,
+      "implicit_latest_retrieval_acc": 0.9833,
+      "historical_retrieval_acc": 0.0,
+      "diachronic_retrieval_acc": 0.0,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.0
+    },
+    "GraphRAGLite": {
+      "explicit_latest_acc": 0.7,
+      "implicit_latest_acc": 0.0333,
+      "historical_acc": 0.9556,
+      "diachronic_acc": 1.0,
+      "explicit_latest_retrieval_acc": 0.7,
+      "implicit_latest_retrieval_acc": 0.0333,
+      "historical_retrieval_acc": 0.9556,
+      "diachronic_retrieval_acc": 1.0,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.0
+    },
+    "ChronoDebias_wo_IntentGate": {
+      "explicit_latest_acc": 1.0,
+      "implicit_latest_acc": 1.0,
+      "historical_acc": 0.0,
+      "diachronic_acc": 0.1333,
+      "explicit_latest_retrieval_acc": 1.0,
+      "implicit_latest_retrieval_acc": 1.0,
+      "historical_retrieval_acc": 0.0,
+      "diachronic_retrieval_acc": 0.1333,
+      "implicit_conflict_precision": 0.267,
+      "implicit_conflict_recall": 0.9833,
+      "implicit_conflict_f1": 0.4199,
+      "overall_conflict_f1": 0.6085
+    },
+    "ChronoDebias_wo_ImplicitDet": {
+      "explicit_latest_acc": 1.0,
+      "implicit_latest_acc": 1.0,
+      "historical_acc": 1.0,
+      "diachronic_acc": 0.5,
+      "explicit_latest_retrieval_acc": 1.0,
+      "implicit_latest_retrieval_acc": 1.0,
+      "historical_retrieval_acc": 1.0,
+      "diachronic_retrieval_acc": 0.5,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.1794
+    },
+    "ChronoDebias": {
+      "explicit_latest_acc": 1.0,
+      "implicit_latest_acc": 1.0,
+      "historical_acc": 1.0,
+      "diachronic_acc": 0.5,
+      "explicit_latest_retrieval_acc": 1.0,
+      "implicit_latest_retrieval_acc": 1.0,
+      "historical_retrieval_acc": 1.0,
+      "diachronic_retrieval_acc": 0.5,
+      "implicit_conflict_precision": 0.2658,
+      "implicit_conflict_recall": 0.9833,
+      "implicit_conflict_f1": 0.4184,
+      "overall_conflict_f1": 0.6085
+    }
+  },
+  "temporal_intent_classifier_acc": 1.0,
+  "temporal_intent_n_evaluated": 195,
+  "significance_chronodebias_vs_recency_on_historical": {
+    "temporal_retrieval_acc": {
+      "n_paired": 45,
+      "target_mean": 1.0,
+      "baseline_mean": 0.0,
+      "delta": 1.0,
+      "paired_t": {
+        "n": 45,
+        "df": 44,
+        "mean_target": 1.0,
+        "mean_baseline": 0.0,
+        "mean_diff": 1.0,
+        "t_stat": 0.0,
+        "p_value": 1.0,
+        "cohens_d": 0.0,
+        "sig_marker": "",
+        "backend": "zero_variance"
+      },
+      "wilcoxon": {
+        "n_total": 45,
+        "n_nonzero": 45,
+        "w_stat": 0.0,
+        "z_stat": 6.7017,
+        "p_value": 2.05977e-11,
+        "sig_marker": "**",
+        "backend": "pure_numpy_normal"
+      },
+      "sig_t": "",
+      "sig_wilcoxon": "**",
+      "sig_both": ""
+    },
+    "hit_at_1": {
+      "n_paired": 45,
+      "target_mean": 1.0,
+      "baseline_mean": 0.0,
+      "delta": 1.0,
+      "paired_t": {
+        "n": 45,
+        "df": 44,
+        "mean_target": 1.0,
+        "mean_baseline": 0.0,
+        "mean_diff": 1.0,
+        "t_stat": 0.0,
+        "p_value": 1.0,
+        "cohens_d": 0.0,
+        "sig_marker": "",
+        "backend": "zero_variance"
+      },
+      "wilcoxon": {
+        "n_total": 45,
+        "n_nonzero": 45,
+        "w_stat": 0.0,
+        "z_stat": 6.7017,
+        "p_value": 2.05977e-11,
+        "sig_marker": "**",
+        "backend": "pure_numpy_normal"
+      },
+      "sig_t": "",
+      "sig_wilcoxon": "**",
+      "sig_both": ""
+    }
+  }
+}

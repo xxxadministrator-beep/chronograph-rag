@@ -1,0 +1,156 @@
+{
+  "meta": {
+    "generated_at": "2027-01-02 21:36:38",
+    "dataset": "pkm_evobench",
+    "dataset_summary": {
+      "name": "pkm_evobench",
+      "num_documents": 192,
+      "num_edges": 874,
+      "num_qa_items": 480,
+      "max_in_degree": 40,
+      "mean_in_degree": 4.396,
+      "doc_degree_buckets": {
+        ">10": 12,
+        "1-2": 90,
+        "6-10": 29,
+        "3-5": 61
+      },
+      "qa_categories": {
+        "single_hop": 90,
+        "multi_hop": 90,
+        "multimodal": 60,
+        "temporal_explicit": 60,
+        "temporal_implicit": 60,
+        "temporal_historical": 45,
+        "temporal_diachronic": 30,
+        "unanswerable_near_ood": 45
+      },
+      "qa_temporal_intents": {
+        "none": 285,
+        "latest": 120,
+        "historical": 45,
+        "diachronic": 30
+      }
+    },
+    "mode": "retrieval_only",
+    "skip_llm": true,
+    "n_queries_evaluated": 480,
+    "embedder": "Ollama:bge-m3",
+    "reranker": "onnx_bge_reranker_base (CPUExecutionProvider)",
+    "llm_model": "skipped_retrieval_only",
+    "judge": null,
+    "hardware": {
+      "accelerator": "CPU / Local Host",
+      "vram": "N/A",
+      "driver": "local"
+    },
+    "experiments_run": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "index_stats": {
+      "ChronoDebias": {
+        "system_name": "ChronoDebias",
+        "num_docs": 192,
+        "num_chunks": 802,
+        "num_edges": 874,
+        "elapsed_ms": 145.72,
+        "embed_calls": 0,
+        "llm_calls": 0,
+        "estimated_tokens": 0,
+        "extra": {
+          "recomputed_chunks": 0,
+          "reused_chunks": 0,
+          "images_filtered": 0,
+          "images_ocr": 0,
+          "images_vlm": 0
+        }
+      },
+      "NaiveDenseRAG": {
+        "system_name": "NaiveDenseRAG",
+        "num_docs": 192,
+        "num_chunks": 955,
+        "num_edges": 0,
+        "elapsed_ms": 49.92,
+        "embed_calls": 955,
+        "llm_calls": 0,
+        "estimated_tokens": 105699,
+        "extra": {}
+      },
+      "BM25PlusReranker": {
+        "system_name": "BM25PlusReranker",
+        "num_docs": 192,
+        "num_chunks": 955,
+        "num_edges": 0,
+        "elapsed_ms": 874.82,
+        "embed_calls": 0,
+        "llm_calls": 0,
+        "estimated_tokens": 0,
+        "extra": {}
+      },
+      "StandardCRAG": {
+        "system_name": "StandardCRAG",
+        "num_docs": 192,
+        "num_chunks": 955,
+        "num_edges": 0,
+        "elapsed_ms": 34.14,
+        "embed_calls": 955,
+        "llm_calls": 0,
+        "estimated_tokens": 105699,
+        "extra": {}
+      },
+      "RecencyWeightedRAG": {
+        "system_name": "RecencyWeightedRAG",
+        "num_docs": 192,
+        "num_chunks": 955,
+        "num_edges": 0,
+        "elapsed_ms": 32.48,
+        "embed_calls": 955,
+        "llm_calls": 0,
+        "estimated_tokens": 105699,
+        "extra": {}
+      },
+      "GraphRAGLite": {
+        "system_name": "GraphRAGLite",
+        "num_docs": 192,
+        "num_chunks": 955,
+        "num_edges": 50982,
+        "elapsed_ms": 39713.47,
+        "embed_calls": 1555,
+        "llm_calls": 1676,
+        "estimated_tokens": 794482,
+        "extra": {
+          "official_lightrag_installed": false,
+          "mode": "self_contained_entity_ppr",
+          "num_entity_nodes": 1290,
+          "merged_multi_chunk_entities": 721,
+          "cost_model": "1 LLM entity/relation extraction per chunk + 1 LLM merge per shared entity (LightRAG protocol)"
+        }
+      }
+    },
+    "embedder_cache_stats": {
+      "ram_cached": 3129,
+      "cache_hits": 21660,
+      "cache_misses": 7288
+    },
+    "reranker_memo_stats": {
+      "real_pairs_scored": 110,
+      "memo_hits": 103969,
+      "real_elapsed_ms": 4905.29,
+      "measured_ms_per_pair": 44.594
+    }
+  },
+  "available_files": [
+    "exp1_main_comparison.json",
+    "exp2_ablation.json",
+    "exp3_hub_bias.json",
+    "exp4_temporal_robustness.json",
+    "exp5_efficiency_pareto.json",
+    "exp6_case_studies.json",
+    "exp6_error_taxonomy.json"
+  ]
+}

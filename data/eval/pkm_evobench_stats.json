@@ -1,0 +1,171 @@
+{
+  "benchmark_name": "PKM-EvoBench",
+  "version": "1.0.0",
+  "generated_at": "2027-01-02 15:48:55",
+  "corpus": {
+    "total_documents": 192,
+    "markdown_notes": 186,
+    "pdf_reports": 6,
+    "png_assets": 24,
+    "domains": 12,
+    "documents_per_domain": {
+      "compiler_quant": 13,
+      "db_internals": 13,
+      "distributed_storage": 15,
+      "frontend_edge": 15,
+      "k8s_scheduling": 18,
+      "llm_serving": 13,
+      "mlops_pipeline": 17,
+      "networking_gateway": 20,
+      "observability": 15,
+      "security_auth": 15,
+      "stream_processing": 17,
+      "vector_search": 21
+    },
+    "total_parent_chunks": 709,
+    "total_child_chunks": 802,
+    "avg_children_per_doc": 4.18,
+    "image_triage_routes_observed": {
+      "filtered_aspect": 2,
+      "vlm_chart": 16,
+      "ocr_text": 8,
+      "filtered_small": 2
+    }
+  },
+  "graph_topology": {
+    "total_directed_edges": 844,
+    "min_in_degree": 1,
+    "max_in_degree": 40,
+    "mean_in_degree": 4.396,
+    "median_in_degree": 3,
+    "in_degree_gini": 0.5123,
+    "doc_degree_buckets": {
+      "1-2": 90,
+      "3-5": 61,
+      "6-10": 29,
+      ">10": 12,
+      "0": 0
+    },
+    "hub_nodes_gt10": [
+      {
+        "title": "2025-2026年度技术债务与演进路线图",
+        "in_degree": 40
+      },
+      {
+        "title": "分布式系统架构总览MOC",
+        "in_degree": 40
+      },
+      {
+        "title": "核心性能压测与调优指标汇总MOC",
+        "in_degree": 38
+      },
+      {
+        "title": "生产环境故障排障手册索引",
+        "in_degree": 38
+      },
+      {
+        "title": "RAG检索引擎与知识演进设计总纲",
+        "in_degree": 20
+      },
+      {
+        "title": "Kubernetes调度与算力基础设施MOC",
+        "in_degree": 17
+      },
+      {
+        "title": "研发效能与MLOps平台架构总览",
+        "in_degree": 16
+      },
+      {
+        "title": "可观测性与流式数仓建设全景图",
+        "in_degree": 16
+      },
+      {
+        "title": "云原生存储与数据库选型索引",
+        "in_degree": 15
+      },
+      {
+        "title": "微服务网关与零信任安全架构MOC",
+        "in_degree": 14
+      },
+      {
+        "title": "大模型推理与量化技术图谱MOC",
+        "in_degree": 14
+      },
+      {
+        "title": "边缘计算与前端高可用规范总索引",
+        "in_degree": 14
+      }
+    ]
+  },
+  "qa_dataset": {
+    "total_items": 480,
+    "by_category": {
+      "single_hop": 90,
+      "multi_hop": 90,
+      "multimodal": 60,
+      "temporal_explicit": 60,
+      "temporal_implicit": 60,
+      "temporal_historical": 45,
+      "temporal_diachronic": 30,
+      "unanswerable_near_ood": 45
+    },
+    "by_temporal_intent": {
+      "none": 285,
+      "latest": 120,
+      "historical": 45,
+      "diachronic": 30
+    },
+    "by_target_in_degree_bucket": {
+      ">10": 32,
+      "6-10": 103,
+      "3-5": 164,
+      "1-2": 106,
+      "mixed": 30,
+      "none": 45
+    },
+    "by_conflict_type": {
+      "none": 330,
+      "explicit": 75,
+      "implicit": 75
+    },
+    "single_hop_degree_buckets": {
+      ">10": 16,
+      "6-10": 20,
+      "3-5": 24,
+      "1-2": 30
+    },
+    "multi_hop_degree_buckets": {
+      "3-5": 21,
+      "1-2": 19,
+      "6-10": 34,
+      ">10": 16
+    },
+    "multi_hop_subcategories": {
+      "1hop_outgoing": 61,
+      "1hop_backlink": 17,
+      "2hop_chain": 12
+    },
+    "multimodal_subcategories": {
+      "terminal_ocr": 24,
+      "bar_chart": 12,
+      "arch_diagram": 12,
+      "pdf_2col_table": 12
+    }
+  },
+  "verification_audit": {
+    "all_expected_docs_exist": true,
+    "all_expected_keywords_grounded": true,
+    "zero_metadata_implicit_conflicts_verified": true,
+    "explicit_deprecated_metadata_verified": true,
+    "near_ood_zero_leakage_verified": true,
+    "on_disk_graph_parity_verified": true,
+    "disk_unique_edges": 844,
+    "missing_docs_count": 0,
+    "missing_keywords_count": 0,
+    "implicit_meta_violations_count": 0,
+    "explicit_meta_violations_count": 0,
+    "ood_leaks_count": 0,
+    "missing_keywords_sample": [],
+    "ood_leaks_sample": []
+  }
+}

@@ -1,0 +1,82 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Personal Knowledge Management (PKM) environments---such as Obsidian vaults, Roam Research workspaces, Notion wikis, and research engineering notebooks---have become primary external memory substrates for knowledge workers, software engineers, and scientists \citep{jones2007pim}. Unlike static encyclopedic corpora such as Wikipedia, an active PKM repository constitutes an \emph{evolving Personal Knowledge Graph (PKG)}: users author interlinked Markdown notes via explicit bidirectional hyperlinks (\texttt{[[WikiLinks]]}), archive multi-column PDF technical reports, embed terminal logs and architectural diagrams, and iteratively revise design decisions over months or years. Retrieval-Augmented Generation (RAG) \citep{lewis2020rag,gao2023ragsurvey} provides a compelling paradigm for grounding Large Language Models (LLMs) in these private repositories without costly parametric fine-tuning. Yet deploying standard vector RAG or recent Graph-Enhanced RAG frameworks \citep{edge2024graphrag,guo2025lightrag,gutierrez2024hipporag} over real-world evolving PKGs exposes two deeply intertwined structural and temporal failure modes that remain insufficiently addressed in prior information retrieval literature.
+
+\paragraph{Failure Mode 1: Hub-Node Pollution in Skewed Link Topologies.}
+To recover multi-hop context distributed across hyperlinked notes, graph-augmented retrievers expand top-ranked seed documents along outgoing links and incoming backlinks. However, real PKM repositories do not exhibit uniform random graph connectivity; rather, they follow strongly right-skewed, power-law degree distributions dominated by organizational hub notes---commonly known as \emph{Maps of Content (MOCs)}, architecture overview indices, and troubleshooting portals---that accumulate dozens of incoming backlinks ($\degin(v) \gg 10$). Because hub notes synthesize high-level terminology from many sub-topics without storing low-level operational parameters, un-debiased one-hop graph propagation repeatedly injects these hubs into the candidate pool with high accumulated edge weight. When fused via Reciprocal Rank Fusion (RRF) \citep{cormack2009rrf}, high-in-degree hubs displace specific leaf notes ($\degin(v) \in \{1, 2\}$) containing exact factual answers---a graph-topological analogue of the high-dimensional hubness phenomenon documented by \citet{radovanovic2010hubs}.
+
+\paragraph{Failure Mode 2: Zero-Metadata Temporal Conflicts and Intent-Blind Recency Decay.}
+Knowledge inside a personal repository evolves asynchronously. An engineer may record a 2024 decision to deploy Chroma with a 30\,s gateway timeout and later author a 2026 note adopting Qdrant with a 4.5\,s timeout. Critically, real users rarely maintain formal version-control schemas: older notes are seldom annotated with structured deprecation tags (\texttt{status: deprecated}) or shared topic identifiers (\texttt{topic\_key}). As a result, contradictory statements across timestamps share high lexical and embedding overlap, creating \emph{unlabeled implicit conflicts} \citep{xu2024conflictssurvey,nam2026timelyrag}. Naive RAG retrieves mixed-era chunks indiscriminately, inducing LLM vacillation or outdated answers \citep{chen2022conflicts,xie2024chameleon}. Conversely, applying unconditional recency weighting \citep{li2003timebased} introduces an inverse failure: when a user intentionally poses a \emph{historical query} (e.g., ``Why was the 2025 configuration deprecated?'') or a \emph{diachronic comparison} (``How did timeout settings evolve from 2024 to 2026?''), fixed exponential decay suppresses the very historical evidence required to answer faithfully.
+
+\paragraph{Coupled Operational Constraints.}
+Beyond ranking accuracy, evolving PKGs impose stringent faithfulness and maintenance constraints. First, personal repositories are bounded in coverage; users routinely ask in-domain questions whose specific parameters were never documented (\emph{near-out-of-distribution}, or near-OOD queries), demanding calibrated abstention rather than plausible fabrication \citep{kamath2020selective,wen2025abstention}. Second, post-hoc attribution must reflect genuine sentence-level textual entailment rather than cosmetic document tags \citep{gao2023alce,liu2023verifiability}. Third, LLM-driven knowledge graph construction pipelines such as Microsoft GraphRAG \citep{edge2024graphrag} and LightRAG \citep{guo2025lightrag} incur substantial token extraction overhead upon corpus edits, rendering continuous local-first synchronization impractical when notes change daily.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    node distance=0.8cm and 1.0cm,
+    box/.style={draw, rounded corners=3pt, align=center, inner sep=5pt, minimum height=0.9cm},
+    seed/.style={box, fill=blue!10, draw=blue!60!black, thick},
+    hub/.style={box, fill=red!12, draw=red!70!black, thick, dashed},
+    leaf/.style={box, fill=green!12, draw=green!55!black, thick},
+    olddoc/.style={box, fill=orange!12, draw=orange!75!black, thick},
+    newdoc/.style={box, fill=teal!12, draw=teal!65!black, thick},
+    query/.style={box, fill=gray!12, draw=gray!70!black, thick},
+    panel/.style={draw=gray!50, rounded corners=5pt, inner sep=8pt, fill=gray!3},
+    arrow/.style={-{Stealth[length=5pt]}, thick},
+    badarrow/.style={-{Stealth[length=5pt]}, thick, red!70!black, dashed},
+    goodarrow/.style={-{Stealth[length=5pt]}, thick, green!50!black}
+]
+
+% --- Panel A: Hub-Node Pollution vs Degree-Debiased Retrieval ---
+\node[query] (qa) {\textbf{Query $q_1$ (Multi-Hop)}\\``What retry budget does\\Payment Gateway use?''};
+\node[seed, right=0.9cm of qa] (seeda) {\textbf{Seed Note $u$}\\Order Gateway\\Config (2026)};
+\node[hub, above right=0.35cm and 1.1cm of seeda] (huba) {\textbf{Hub MOC $v_{\text{hub}}$}\\Architecture Overview\\$\degin = 28$ (generic terms)};
+\node[leaf, below right=0.35cm and 1.1cm of seeda] (leafa) {\textbf{Target Leaf $v_{\text{leaf}}$}\\Payment Retry Spec\\$\degin = 2$ (\texttt{budget=15\%})};
+
+\draw[arrow] (qa) -- node[above, font=\scriptsize]{Dense/BM25} (seeda);
+\draw[badarrow] (seeda.east) -- node[above, sloped, font=\scriptsize, red!70!black]{Raw 1-Hop: high hub rank} (huba.west);
+\draw[goodarrow] (seeda.east) -- node[below, sloped, font=\scriptsize, green!50!black]{Debiased $\frac{\cos(e_q,e_v)}{(1+\ln(1+\degin))^\gamma}$} (leafa.west);
+
+\node[above=0.45cm of seeda, font=\sffamily\small\bfseries, anchor=south] (titlea) {(a) Hub-Node Pollution vs. Degree-Debiased Graph Expansion};
+
+\begin{scope}[on background layer]
+\node[panel, fit=(titlea)(qa)(seeda)(huba)(leafa)] (panela) {};
+\end{scope}
+
+% --- Panel B: Unlabeled Implicit Conflict & Historical Query Degradation ---
+\node[query, right=1.1cm of huba, yshift=-0.85cm] (qb) {\textbf{Query $q_2$ (Latest vs. Historical)}\\$q_{\text{lat}}$: ``Current vector DB?''\\$q_{\text{hist}}$: ``Why was 2024 DB dropped?''};
+\node[olddoc, above right=0.35cm and 1.0cm of qb] (oldb) {\textbf{2024 Note (Unlabeled)}\\``Deploy Chroma, timeout=30s''\\\texttt{topic=""}, \texttt{status="active"}};
+\node[newdoc, below right=0.35cm and 1.0cm of qb] (newb) {\textbf{2026 Note (Unlabeled)}\\``Migrate to Qdrant, timeout=4.5s''\\\texttt{topic=""}, \texttt{status="active"}};
+
+\draw[badarrow] (qb.east) -- node[above, sloped, font=\scriptsize, red!70!black]{Fixed recency suppresses $q_{\text{hist}}$} (oldb.west);
+\draw[goodarrow] (qb.east) -- node[below, sloped, font=\scriptsize, green!50!black]{Intent gate $\alpha(q)$ + $P_{\text{contra}}$} (newb.west);
+\draw[<->, thick, purple!75!black, dotted] (oldb.south) -- node[right, font=\scriptsize, purple!75!black, align=left]{Zero-metadata\\implicit conflict\\($\Delta t \ge 14$d, $P_{\text{contra}} \ge \theta_c$)} (newb.north);
+
+\node[above=1.35cm of qb, xshift=2.2cm, font=\sffamily\small\bfseries, anchor=south] (titleb) {(b) Unlabeled Implicit Conflict \& Intent-Aware Temporal Gating};
+
+\begin{scope}[on background layer]
+\node[panel, fit=(titleb)(qb)(oldb)(newb)] (panelb) {};
+\end{scope}
+
+\end{tikzpicture}%
+}
+\caption{Motivating failure modes in evolving Personal Knowledge Graphs (PKGs). \textbf{(a) Hub-Node Pollution:} Un-debiased one-hop WikiLink propagation systematically elevates high-in-degree Maps of Content ($\degin = 28$) over targeted leaf notes ($\degin = 2$); \sys{} suppresses hub dominance via inverse-logarithmic degree damping and stored-vector cosine gating. \textbf{(b) Zero-Metadata Implicit Conflicts and Intent-Blind Recency:} Unlabeled cross-period contradictions (\texttt{topic=""}, \texttt{status="active"}) confuse naive RAG, while unconditional recency weighting harms historical queries; \sys{} resolves both via temporal intent gating $\alpha(q)$ and metadata-free contradiction scoring $P_{\text{contra}}$.}
+\label{fig:motivation}
+\end{figure*}
+
+Figure~\ref{fig:motivation} illustrates these coupled failure modes and previews our unified solution. We present \sys{}, a formal, non-parametric retrieval and conflict-resolution framework tailored to evolving multimodal PKGs. Rather than relying on expensive LLM entity extraction or fragile manual metadata, \sys{} exploits the native hyperlink structure and creation timestamps already present in PKM repositories, combining theoretical graph debiasing with intent-conditioned temporal arbitration and conflict-aware adaptive control.
+
+\paragraph{Contributions.}
+This paper makes four primary contributions:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Degree-Debiased Bidirectional Graph Retrieval:} We formalize hub-node pollution in hyperlinked PKGs and introduce a semantically gated, inverse-logarithmic degree-normalized one-hop expansion operator that reuses stored chunk embeddings at zero additional encoding cost, provably preserving baseline un-debiased behavior at $\gamma = 0$ while monotonically damping high-in-degree hubs ($\degin(v) > 10$).
+    \item \textbf{Temporal Intent Gating and Zero-Metadata Implicit Conflict Resolution:} We decouple recency preference from temporal evidence retrieval via an intent-conditioned scoring formulation covering \emph{latest}, \emph{historical}, and \emph{diachronic} queries, paired with a metadata-free implicit conflict detector that discovers cross-period contradictions using temporal-semantic pairing and structured claim/polarity divergence without accessing ground-truth topic or deprecation labels.
+    \item \textbf{Conflict-Aware CRAG State Machine and Honest Citation Auditing:} We extend Corrective RAG \citep{yan2024crag} from a unidimensional relevance gate into a four-state machine governed jointly by cross-encoder confidence and evidence conflict entropy, enabling conflict-triggered dynamic LLM tier routing, calibrated near-OOD abstention, and entailment-verified ALCE-style citation auditing without post-hoc citation fabrication.
+    \item \textbf{\bench{} and Comprehensive Empirical Evaluation:} We construct and release \bench{}---a de-saturated 480-query evolving multimodal PKG benchmark spanning 8 query categories, explicit power-law degree buckets, zero-metadata conflict pairs, and hard in-domain near-OOD items---alongside unified evaluation adapters for public MultiHop-RAG \citep{tang2024multihoprag} and TimeQA \citep{chen2021timeqa}, benchmarking \sys{} against five external baselines with paired statistical significance testing and dual-annotator human validation.
+\end{enumerate}
+
+The remainder of this paper is organized as follows. Section~\ref{sec:related_work} reviews graph-enhanced RAG, temporal QA and knowledge conflicts, and adaptive retrieval, positioning \sys{} against representative baselines. Section~\ref{sec:methodology} presents the formal problem definition, mathematical formulations, algorithmic state machine, and incremental indexing infrastructure. Section~\ref{sec:experimental_setup} details \bench{}, public benchmark adaptations, external baselines, evaluation metrics, and statistical testing protocols. Section~\ref{sec:results} reports and analyzes empirical results across six research questions (RQ1--RQ6). Section~\ref{sec:discussion} discusses theoretical implications, limitations, ethics, and conclusions.

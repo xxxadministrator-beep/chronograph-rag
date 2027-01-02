@@ -1,0 +1,23 @@
+% Populated from verified 480-query BGE-M3 + ONNX run: data/eval/paper_results/exp3_hub_bias.json
+\begin{table*}[t]
+\centering
+\caption{Degree-bucketed retrieval effectiveness (\%) and hub-damping sensitivity sweep over $\gamma \in [0.0, 2.0]$ on \bench{} ($N=480$, \texttt{BGE-M3} + ONNX \texttt{bge-reranker-base}; Exp~3).}
+\label{tab:exp3_hub_bias}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Damping $\gamma$} & \textbf{Hit@1 ($\degin \in [1,2]$)} & \textbf{Hit@1 ($\degin \in [3,5]$)} & \textbf{Hit@1 ($\degin \in [6,10]$)} & \textbf{Hit@1 ($\degin > 10$)} & \textbf{Overall Hit@1} & \textbf{MH-Rec@5} & \textbf{Hub FP Ratio$\downarrow$} \\
+\midrule
+$\gamma = 0.00$ (Un-debiased) & \textbf{94.5} & \textbf{82.0} & \textbf{81.9} & \textbf{100.0} & \textbf{86.4} & 81.1 & 8.3 \\
+$\gamma = 0.25$ & \textbf{94.5} & \textbf{82.0} & 80.0 & \textbf{100.0} & 86.0 & 81.1 & 7.1 \\
+$\gamma = 0.50$ & 93.6 & \textbf{82.0} & 80.0 & \textbf{100.0} & 85.8 & 81.1 & 7.0 \\
+$\gamma = 0.75$ & 93.6 & \textbf{82.0} & 80.0 & \textbf{100.0} & 85.8 & \textbf{82.2} & 6.9 \\
+\textbf{$\gamma = 1.00$ (Default)} & 93.6 & 81.5 & 79.0 & \textbf{100.0} & 85.3 & \textbf{82.2} & 6.6 \\
+$\gamma = 1.25$ & 93.6 & 81.5 & 79.0 & \textbf{100.0} & 85.3 & \textbf{82.2} & 6.4 \\
+$\gamma = 1.50$ & 93.6 & 81.0 & 78.1 & \textbf{100.0} & 84.8 & 81.1 & 6.1 \\
+$\gamma = 2.00$ & 93.6 & 81.0 & 77.1 & \textbf{100.0} & 84.6 & 80.0 & \textbf{5.8} \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,23 @@
+% Populated from verified 480-query BGE-M3 + ONNX run: data/eval/paper_results/exp2_ablation.json
+\begin{table*}[t]
+\centering
+\caption{Controlled single-variable ablation study on \bench{} ($N=480$, \texttt{BGE-M3} + ONNX \texttt{bge-reranker-base}, \texttt{use\_cache=False}, \texttt{allow\_oracle\_topic\_lookup=False}; Exp~2). Each row disables exactly one module from Full \sys{}. Superscripts $^{**}$ ($p<0.01$) denote statistically significant degradation relative to Full \sys{} confirmed by both paired $t$-test and Wilcoxon signed-rank test.}
+\label{tab:exp2_ablation}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Variant} & \textbf{Hit@1 (\%)} & \textbf{MRR@5} & \textbf{MH-Rec@5 (\%)} & \textbf{Hub FP$\downarrow$ (\%)} & \textbf{Imp.\ Conf.\ F1} & \textbf{Hist.\ Acc (\%)} & \textbf{Abstain F1} \\
+\midrule
+\textbf{Full \sys{}} & 85.3 & 0.915 & 82.2 & 6.6 & 0.418 & \textbf{100.0} & 0.676 \\
+\quad w/o Degree Debiasing ($\gamma=0$) & \textbf{86.4} & \textbf{0.923} & 81.1 & 8.3$^{**}$ & 0.413 & 100.0 & 0.657 \\
+\quad w/o Semantic Graph Gate ($g_{\text{sem}}\equiv 1$) & 84.8 & 0.913 & \textbf{84.4} & \textbf{5.6} & \textbf{0.423} & 100.0 & 0.676 \\
+\quad w/o Cross-Encoder Reranker & 86.4 & 0.917 & 46.7 & 12.3$^{**}$ & 0.396 & 100.0 & 0.000 \\
+\quad w/o Temporal Intent Gate ($\alpha\equiv 1.0$) & 74.0$^{**}$ & 0.829$^{**}$ & 82.2 & 8.1$^{**}$ & 0.420 & 0.0 & 0.676 \\
+\quad w/o Implicit Conflict Detector & 85.3 & 0.915 & 82.2 & 6.6 & 0.000 & 100.0 & 0.676 \\
+\quad w/o CRAG Query Rewrite & 85.3 & 0.915 & 81.1 & 6.6 & 0.420 & 100.0 & \textbf{0.732} \\
+\quad w/o CRAG Abstention Gate & 85.3 & 0.915 & 82.2 & 6.6 & 0.418 & 100.0 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table*}

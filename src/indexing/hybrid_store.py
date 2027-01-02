@@ -271,6 +271,45 @@ class HybridIndexManager:
                 hits.append((str(cid), float(pt.score)))
         return hits
 
+    def get_chunk_vectors(self, chunk_ids: List[str]) -> Dict[str, List[float]]:
+        """
+        Retrieves stored dense vectors from Qdrant by chunk_id in a single batched point lookup.
+        Used for zero-extra-embedder-call cosine semantic gating in Degree-Debiased Graph Expansion
+        and semantic pair similarity in Zero-Metadata Implicit Conflict Detection.
+        Falls back gracefully (returning only available vectors) if any point ID is missing.
+        """
+        if not chunk_ids:
+            return {}
+        unique_cids = list(dict.fromkeys(cid for cid in chunk_ids if cid))
+        if not unique_cids:
+            return {}
+
+        uuid_to_cid = {chunk_id_to_uuid(cid): cid for cid in unique_cids}
+        try:
+            records = self.qdrant.retrieve(
+                collection_name=self.collection_name,
+                ids=list(uuid_to_cid.keys()),
+                with_vectors=True,
+                with_payload=True,
+            )
+        except Exception:
+            return {}
+
+        vectors: Dict[str, List[float]] = {}
+        for rec in records:
+            cid = None
+            if rec.payload and isinstance(rec.payload, dict):
+                cid = rec.payload.get("chunk_id")
+            if not cid:
+                cid = uuid_to_cid.get(str(rec.id))
+            vec = rec.vector
+            if isinstance(vec, dict):
+                # Handle named-vector dict defensively if ever configured
+                vec = next(iter(vec.values()), None)
+            if cid and isinstance(vec, list) and vec:
+                vectors[str(cid)] = [float(x) for x in vec]
+        return vectors
+
     def search_bm25(self, query: str, top_k: int = 12) -> List[Tuple[str, float]]:
         if not self._bm25 or not self._bm25_chunk_ids:
             return []

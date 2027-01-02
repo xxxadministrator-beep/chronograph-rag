@@ -1,0 +1,137 @@
+{
+  "meta": {
+    "generated_at": "2027-01-02 23:32:22",
+    "dataset": "timeqa",
+    "dataset_summary": {
+      "name": "timeqa",
+      "num_documents": 1268,
+      "num_edges": 10806,
+      "num_qa_items": 160,
+      "max_in_degree": 154,
+      "mean_in_degree": 7.444,
+      "doc_degree_buckets": {
+        ">10": 221,
+        "6-10": 453,
+        "3-5": 460,
+        "1-2": 134
+      },
+      "qa_categories": {
+        "temporal_historical": 64,
+        "temporal_implicit": 40,
+        "temporal_diachronic": 32,
+        "unanswerable_near_ood": 24
+      },
+      "qa_temporal_intents": {
+        "historical": 64,
+        "latest": 40,
+        "diachronic": 32,
+        "none": 24
+      }
+    },
+    "mode": "retrieval_only",
+    "skip_llm": true,
+    "n_queries_evaluated": 80,
+    "embedder": "Ollama:bge-m3",
+    "reranker": "onnx_bge_reranker_base (CPUExecutionProvider)",
+    "llm_model": "skipped_retrieval_only",
+    "judge": null,
+    "hardware": {
+      "accelerator": "CPU / Local Host",
+      "vram": "N/A",
+      "driver": "local"
+    },
+    "experiments_run": [
+      1,
+      4
+    ],
+    "index_stats": {
+      "ChronoDebias": {
+        "system_name": "ChronoDebias",
+        "num_docs": 1268,
+        "num_chunks": 3283,
+        "num_edges": 10806,
+        "elapsed_ms": 468815.17,
+        "embed_calls": 3283,
+        "llm_calls": 0,
+        "estimated_tokens": 0,
+        "extra": {}
+      },
+      "NaiveDenseRAG": {
+        "system_name": "NaiveDenseRAG",
+        "num_docs": 1268,
+        "num_chunks": 2949,
+        "num_edges": 0,
+        "elapsed_ms": 402073.36,
+        "embed_calls": 2949,
+        "llm_calls": 0,
+        "estimated_tokens": 409267,
+        "extra": {}
+      },
+      "BM25PlusReranker": {
+        "system_name": "BM25PlusReranker",
+        "num_docs": 1268,
+        "num_chunks": 2949,
+        "num_edges": 0,
+        "elapsed_ms": 1662.65,
+        "embed_calls": 0,
+        "llm_calls": 0,
+        "estimated_tokens": 0,
+        "extra": {}
+      },
+      "StandardCRAG": {
+        "system_name": "StandardCRAG",
+        "num_docs": 1268,
+        "num_chunks": 2949,
+        "num_edges": 0,
+        "elapsed_ms": 97.34,
+        "embed_calls": 2949,
+        "llm_calls": 0,
+        "estimated_tokens": 409267,
+        "extra": {}
+      },
+      "RecencyWeightedRAG": {
+        "system_name": "RecencyWeightedRAG",
+        "num_docs": 1268,
+        "num_chunks": 2949,
+        "num_edges": 0,
+        "elapsed_ms": 99.85,
+        "embed_calls": 2949,
+        "llm_calls": 0,
+        "estimated_tokens": 409267,
+        "extra": {}
+      },
+      "GraphRAGLite": {
+        "system_name": "GraphRAGLite",
+        "num_docs": 1268,
+        "num_chunks": 2949,
+        "num_edges": 260642,
+        "elapsed_ms": 68896.0,
+        "embed_calls": 3549,
+        "llm_calls": 5933,
+        "estimated_tokens": 2657568,
+        "extra": {
+          "official_lightrag_installed": false,
+          "mode": "self_contained_entity_ppr",
+          "num_entity_nodes": 7192,
+          "merged_multi_chunk_entities": 2984,
+          "cost_model": "1 LLM entity/relation extraction per chunk + 1 LLM merge per shared entity (LightRAG protocol)"
+        }
+      }
+    },
+    "embedder_cache_stats": {
+      "ram_cached": 6917,
+      "cache_hits": 9412,
+      "cache_misses": 6917
+    },
+    "reranker_memo_stats": {
+      "real_pairs_scored": 3257,
+      "memo_hits": 4014,
+      "real_elapsed_ms": 107575.5,
+      "measured_ms_per_pair": 33.029
+    }
+  },
+  "available_files": [
+    "exp1_main_comparison.json",
+    "exp4_temporal_robustness.json"
+  ]
+}

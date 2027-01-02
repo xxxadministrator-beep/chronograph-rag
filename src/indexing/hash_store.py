@@ -1,13 +1,27 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import sqlite3
 import time
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
 from src.indexing.parser import normalize_doc_key
 from src.models.schema import ChildChunk, ImageAsset, ParentChunk
+
+
+def classify_degree_bucket(deg_in: int) -> str:
+    """Maps incoming backlink degree deg^-(v) into canonical ChronoDebias evaluation buckets."""
+    if deg_in <= 0:
+        return "0"
+    if deg_in <= 2:
+        return "1-2"
+    if deg_in <= 5:
+        return "3-5"
+    if deg_in <= 10:
+        return "6-10"
+    return ">10"
 
 
 class MetadataAndGraphStore:
@@ -23,10 +37,18 @@ class MetadataAndGraphStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(str(self.db_path))
         conn.row_factory = sqlite3.Row
-        return conn
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def _init_schema(self) -> None:
         with self._connect() as conn:
@@ -311,21 +333,87 @@ class MetadataAndGraphStore:
             ).fetchall()
         return [self._row_to_child(r) for r in rows]
 
-    def expand_1hop_neighbors(
+    def get_children_by_doc_id(self, doc_id: str, limit: int = 8) -> List[ChildChunk]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM children WHERE doc_id = ?
+                ORDER BY CASE WHEN modality IN ('image_vlm', 'table', 'image_ocr') THEN 0 ELSE 1 END, rowid ASC
+                LIMIT ?
+                """,
+                (doc_id, limit),
+            ).fetchall()
+        return [self._row_to_child(r) for r in rows]
+
+    def get_max_doc_date(self) -> Optional[str]:
+        """Returns the latest ISO date across indexed documents for dynamic temporal reference_date."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT MAX(created_at) AS max_dt FROM documents WHERE created_at IS NOT NULL AND created_at != ''"
+            ).fetchone()
+        if row and row["max_dt"]:
+            return str(row["max_dt"])
+        return None
+
+    def get_doc_in_degrees(self) -> Dict[str, int]:
+        """
+        Computes per-document incoming backlink degree deg^-(v) from SQLite `graph_edges`.
+        Counts distinct source documents linking to each target document (excluding self-links).
+        """
+        with self._connect() as conn:
+            docs = conn.execute(
+                "SELECT doc_id, title_norm, source_path FROM documents"
+            ).fetchall()
+            edges = conn.execute(
+                "SELECT src_doc_id, dst_norm_key FROM graph_edges"
+            ).fetchall()
+
+        norm_to_doc: Dict[str, str] = {}
+        incoming_sources: Dict[str, Set[str]] = {}
+        for d in docs:
+            doc_id = d["doc_id"]
+            incoming_sources[doc_id] = set()
+            norm_to_doc[d["title_norm"]] = doc_id
+            stem_norm = normalize_doc_key(Path(d["source_path"]).stem)
+            if stem_norm:
+                norm_to_doc[stem_norm] = doc_id
+
+        for e in edges:
+            src_id = e["src_doc_id"]
+            dst_id = norm_to_doc.get(e["dst_norm_key"])
+            if dst_id and dst_id != src_id and src_id in incoming_sources:
+                incoming_sources[dst_id].add(src_id)
+
+        return {doc_id: len(srcs) for doc_id, srcs in incoming_sources.items()}
+
+    def get_doc_degree_buckets(self) -> Dict[str, str]:
+        """Returns {doc_id: degree_bucket} with buckets in {'0', '1-2', '3-5', '6-10', '>10'}."""
+        return {doc_id: classify_degree_bucket(deg) for doc_id, deg in self.get_doc_in_degrees().items()}
+
+    def get_degree_bucket_distribution(self) -> Dict[str, int]:
+        """Returns aggregate document counts across canonical incoming backlink degree buckets."""
+        dist = {"0": 0, "1-2": 0, "3-5": 0, "6-10": 0, ">10": 0}
+        for bucket in self.get_doc_degree_buckets().values():
+            dist[bucket] = dist.get(bucket, 0) + 1
+        return dist
+
+    def get_1hop_edge_candidates(
         self,
         seed_doc_ids: List[str],
-        max_neighbors: int = 6,
-    ) -> List[Tuple[ChildChunk, float, str]]:
+        include_topic_peers: bool = False,
+    ) -> Dict[str, Dict[str, Any]]:
         """
-        Bidirectional 1-Hop WikiLink & Topic Evolution Graph Expansion:
-        Finds both outgoing `[[WikiLinks]]` from seed docs AND incoming backlinks pointing to seed docs,
-        plus same-topic newer versions (`superseded_by` / `topic_key`), returning representative neighbor chunks.
+        Retrieves all 1-hop neighbor documents v not in S together with every incident edge from u in N(v) cap S,
+        plus v's incoming backlink degree deg^-(v).
+        By default (`include_topic_peers=False`), NEVER uses `topic_key` metadata so implicit-conflict evaluation
+        remains strictly free of metadata leakage.
         """
         if not seed_doc_ids:
-            return []
+            return {}
 
         seed_set: Set[str] = set(seed_doc_ids)
-        neighbor_docs: Dict[str, Tuple[float, str]] = {}  # neighbor_doc_id -> (weight, via_title)
+        in_degrees = self.get_doc_in_degrees()
+        candidates: Dict[str, Dict[str, Any]] = {}
 
         with self._connect() as conn:
             all_docs = conn.execute(
@@ -340,10 +428,38 @@ class MetadataAndGraphStore:
                 id_to_doc[d["doc_id"]] = d
                 norm_to_doc[d["title_norm"]] = d
                 stem_norm = normalize_doc_key(Path(d["source_path"]).stem)
-                norm_to_doc[stem_norm] = d
+                if stem_norm:
+                    norm_to_doc[stem_norm] = d
                 tk = d["topic_key"]
                 if tk:
                     topic_to_docs.setdefault(tk, []).append(d)
+
+            def _record_edge(
+                neighbor_id: str,
+                seed_id: str,
+                seed_rank: int,
+                weight: float,
+                direction: str,
+                via_desc: str,
+            ) -> None:
+                if neighbor_id not in candidates:
+                    deg = in_degrees.get(neighbor_id, 0)
+                    candidates[neighbor_id] = {
+                        "doc_id": neighbor_id,
+                        "doc_title": id_to_doc[neighbor_id]["doc_title"],
+                        "in_degree": deg,
+                        "degree_bucket": classify_degree_bucket(deg),
+                        "seed_edges": {},  # seed_id -> best edge dict (avoids double-counting mutual links from same seed)
+                    }
+                seed_edges = candidates[neighbor_id]["seed_edges"]
+                if seed_id not in seed_edges or weight > seed_edges[seed_id]["weight"]:
+                    seed_edges[seed_id] = {
+                        "seed_doc_id": seed_id,
+                        "seed_rank": seed_rank,
+                        "weight": weight,
+                        "direction": direction,
+                        "via_desc": via_desc,
+                    }
 
             for rank_idx, s_id in enumerate(seed_doc_ids):
                 if s_id not in id_to_doc:
@@ -356,7 +472,7 @@ class MetadataAndGraphStore:
                     normalize_doc_key(Path(seed_doc["source_path"]).stem),
                 }
 
-                # 1. Outgoing [[WikiLinks]] from seed_doc
+                # 1. Outgoing [[WikiLinks]] & superseded_by edges from seed_doc
                 out_edges = conn.execute(
                     "SELECT dst_norm_key, weight FROM graph_edges WHERE src_doc_id = ?", (s_id,)
                 ).fetchall()
@@ -364,47 +480,71 @@ class MetadataAndGraphStore:
                     target_doc = norm_to_doc.get(e["dst_norm_key"])
                     if target_doc and target_doc["doc_id"] not in seed_set:
                         nd_id = target_doc["doc_id"]
-                        w = round(float(e["weight"]) * seed_decay, 4)
-                        if nd_id not in neighbor_docs or w > neighbor_docs[nd_id][0]:
-                            neighbor_docs[nd_id] = (w, f"双链正向引用自《{seed_title}》")
+                        w = round(float(e["weight"]) * seed_decay, 6)
+                        _record_edge(nd_id, s_id, rank_idx, w, "outgoing", f"双链正向引用自《{seed_title}》")
 
                 # 2. Incoming Backlinks pointing to seed_doc
                 for sn in seed_norms:
+                    if not sn:
+                        continue
                     in_edges = conn.execute(
                         "SELECT src_doc_id, weight FROM graph_edges WHERE dst_norm_key = ?", (sn,)
                     ).fetchall()
                     for e in in_edges:
                         src_id = e["src_doc_id"]
                         if src_id not in seed_set and src_id in id_to_doc:
-                            w = round(float(e["weight"]) * 0.92 * seed_decay, 4)
-                            if src_id not in neighbor_docs or w > neighbor_docs[src_id][0]:
-                                neighbor_docs[src_id] = (w, f"双链反向引用《{seed_title}》")
+                            w = round(float(e["weight"]) * 0.92 * seed_decay, 6)
+                            _record_edge(src_id, s_id, rank_idx, w, "incoming", f"双链反向引用《{seed_title}》")
 
-                # 3. Same topic_key version evolution peer (ensures newer version of an old note is always surfaced!)
-                tk = seed_doc["topic_key"]
-                if tk and tk in topic_to_docs:
-                    for peer in topic_to_docs[tk]:
-                        p_id = peer["doc_id"]
-                        if p_id not in seed_set:
-                            w = round(0.95 * seed_decay, 4)
-                            if p_id not in neighbor_docs or w > neighbor_docs[p_id][0]:
-                                neighbor_docs[p_id] = (w, f"同主题演进簇({tk})")
+                # 3. Optional oracle topic_key peer lookup (strictly gated off by default)
+                if include_topic_peers:
+                    tk = seed_doc["topic_key"]
+                    if tk and tk in topic_to_docs:
+                        for peer in topic_to_docs[tk]:
+                            p_id = peer["doc_id"]
+                            if p_id not in seed_set:
+                                w = round(0.95 * seed_decay, 6)
+                                _record_edge(p_id, s_id, rank_idx, w, "topic_peer", f"同主题演进簇({tk})")
 
-            ranked_neighbors = sorted(neighbor_docs.items(), key=lambda x: x[1][0], reverse=True)[:max_neighbors]
-            results: List[Tuple[ChildChunk, float, str]] = []
-            for nd_id, (weight, via_desc) in ranked_neighbors:
-                # Pick up to 2 high-value chunks per neighbor doc (preferring multimodal/table or opening summary chunks)
-                c_rows = conn.execute(
-                    """
-                    SELECT * FROM children WHERE doc_id = ?
-                    ORDER BY CASE WHEN modality IN ('image_vlm', 'table', 'image_ocr') THEN 0 ELSE 1 END, rowid ASC
-                    LIMIT 2
-                    """,
-                    (nd_id,),
-                ).fetchall()
-                for sub_i, cr in enumerate(c_rows):
-                    results.append((self._row_to_child(cr), round(weight * (1.0 - 0.1 * sub_i), 4), via_desc))
+        for item in candidates.values():
+            edges_list = list(item["seed_edges"].values())
+            item["edges"] = edges_list
+            best_edge = max(edges_list, key=lambda x: x["weight"])
+            item["best_via_desc"] = best_edge["via_desc"]
+            item["raw_edge_sum"] = round(sum(e["weight"] for e in edges_list), 6)
 
+        return candidates
+
+    def expand_1hop_neighbors(
+        self,
+        seed_doc_ids: List[str],
+        max_neighbors: int = 6,
+        include_topic_peers: bool = True,
+    ) -> List[Tuple[ChildChunk, float, str]]:
+        """
+        Legacy Bidirectional 1-Hop WikiLink & Topic Evolution Graph Expansion (kept for backward compatibility).
+        For degree-debiased + semantic-gated expansion, use `DegreeDebiasedGraphExpander` in
+        `src/retrieval/graph_debias.py`.
+        """
+        if not seed_doc_ids:
+            return []
+
+        edge_cands = self.get_1hop_edge_candidates(
+            seed_doc_ids, include_topic_peers=include_topic_peers
+        )
+        ranked_neighbors = sorted(
+            edge_cands.items(),
+            key=lambda kv: max(e["weight"] for e in kv[1]["edges"]),
+            reverse=True,
+        )[:max_neighbors]
+
+        results: List[Tuple[ChildChunk, float, str]] = []
+        for nd_id, info in ranked_neighbors:
+            best_w = round(max(e["weight"] for e in info["edges"]), 4)
+            via_desc = info["best_via_desc"]
+            chunks = self.get_children_by_doc_id(nd_id, limit=2)
+            for sub_i, ch in enumerate(chunks):
+                results.append((ch, round(best_w * (1.0 - 0.1 * sub_i), 4), via_desc))
         return results
 
     def export_graph_summary(self) -> Dict[str, Any]:
@@ -416,11 +556,16 @@ class MetadataAndGraphStore:
             chunk_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM children").fetchone()["cnt"]
             parent_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM parents").fetchone()["cnt"]
 
+        in_degrees = self.get_doc_in_degrees()
+        degree_dist = {"0": 0, "1-2": 0, "3-5": 0, "6-10": 0, ">10": 0}
         norm_map = {}
         nodes = []
         for d in docs:
             norm_map[d["title_norm"]] = d["doc_id"]
             norm_map[normalize_doc_key(Path(d["source_path"]).stem)] = d["doc_id"]
+            deg = in_degrees.get(d["doc_id"], 0)
+            bucket = classify_degree_bucket(deg)
+            degree_dist[bucket] = degree_dist.get(bucket, 0) + 1
             nodes.append({
                 "doc_id": d["doc_id"],
                 "title": d["doc_title"],
@@ -429,6 +574,8 @@ class MetadataAndGraphStore:
                 "created_at": d["created_at"],
                 "topic_key": d["topic_key"],
                 "version_status": d["version_status"],
+                "in_degree": deg,
+                "degree_bucket": bucket,
                 "tags": json.loads(d["tags_json"]),
             })
 
@@ -453,6 +600,7 @@ class MetadataAndGraphStore:
             "total_parents": parent_cnt,
             "total_children": chunk_cnt,
             "total_edges": len(resolved_links),
+            "degree_bucket_distribution": degree_dist,
             "image_route_stats": route_counts,
             "nodes": nodes,
             "links": resolved_links,

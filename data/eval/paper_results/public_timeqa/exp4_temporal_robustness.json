@@ -1,0 +1,170 @@
+{
+  "experiment": "Exp4_Temporal_Robustness",
+  "dataset": "timeqa",
+  "n_queries": 80,
+  "skip_llm": true,
+  "temporal_subset_metrics": {
+    "NaiveDenseRAG": {
+      "explicit_latest_acc": 0.0,
+      "implicit_latest_acc": 0.8,
+      "historical_acc": 0.7188,
+      "diachronic_acc": 0.8125,
+      "explicit_latest_retrieval_acc": 0.0,
+      "implicit_latest_retrieval_acc": 0.8,
+      "historical_retrieval_acc": 0.7188,
+      "diachronic_retrieval_acc": 0.8125,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.0
+    },
+    "StandardCRAG": {
+      "explicit_latest_acc": 0.0,
+      "implicit_latest_acc": 0.75,
+      "historical_acc": 0.75,
+      "diachronic_acc": 0.8125,
+      "explicit_latest_retrieval_acc": 0.0,
+      "implicit_latest_retrieval_acc": 0.75,
+      "historical_retrieval_acc": 0.75,
+      "diachronic_retrieval_acc": 0.8125,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.0
+    },
+    "RecencyWeightedRAG": {
+      "explicit_latest_acc": 0.0,
+      "implicit_latest_acc": 0.8,
+      "historical_acc": 0.7188,
+      "diachronic_acc": 0.8125,
+      "explicit_latest_retrieval_acc": 0.0,
+      "implicit_latest_retrieval_acc": 0.8,
+      "historical_retrieval_acc": 0.7188,
+      "diachronic_retrieval_acc": 0.8125,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.0
+    },
+    "GraphRAGLite": {
+      "explicit_latest_acc": 0.0,
+      "implicit_latest_acc": 0.8,
+      "historical_acc": 0.7188,
+      "diachronic_acc": 0.8125,
+      "explicit_latest_retrieval_acc": 0.0,
+      "implicit_latest_retrieval_acc": 0.8,
+      "historical_retrieval_acc": 0.7188,
+      "diachronic_retrieval_acc": 0.8125,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.0
+    },
+    "ChronoDebias_wo_IntentGate": {
+      "explicit_latest_acc": 0.0,
+      "implicit_latest_acc": 0.75,
+      "historical_acc": 0.3125,
+      "diachronic_acc": 0.625,
+      "explicit_latest_retrieval_acc": 0.0,
+      "implicit_latest_retrieval_acc": 0.75,
+      "historical_retrieval_acc": 0.3125,
+      "diachronic_retrieval_acc": 0.625,
+      "implicit_conflict_precision": 1.0,
+      "implicit_conflict_recall": 0.1,
+      "implicit_conflict_f1": 0.1818,
+      "overall_conflict_f1": 0.1053
+    },
+    "ChronoDebias_wo_ImplicitDet": {
+      "explicit_latest_acc": 0.0,
+      "implicit_latest_acc": 0.9,
+      "historical_acc": 0.8125,
+      "diachronic_acc": 0.8125,
+      "explicit_latest_retrieval_acc": 0.0,
+      "implicit_latest_retrieval_acc": 0.9,
+      "historical_retrieval_acc": 0.8125,
+      "diachronic_retrieval_acc": 0.8125,
+      "implicit_conflict_precision": 0.0,
+      "implicit_conflict_recall": 0.0,
+      "implicit_conflict_f1": 0.0,
+      "overall_conflict_f1": 0.0
+    },
+    "ChronoDebias": {
+      "explicit_latest_acc": 0.0,
+      "implicit_latest_acc": 0.9,
+      "historical_acc": 0.8125,
+      "diachronic_acc": 0.8125,
+      "explicit_latest_retrieval_acc": 0.0,
+      "implicit_latest_retrieval_acc": 0.9,
+      "historical_retrieval_acc": 0.8125,
+      "diachronic_retrieval_acc": 0.8125,
+      "implicit_conflict_precision": 1.0,
+      "implicit_conflict_recall": 0.1,
+      "implicit_conflict_f1": 0.1818,
+      "overall_conflict_f1": 0.1053
+    }
+  },
+  "temporal_intent_classifier_acc": 0.4559,
+  "temporal_intent_n_evaluated": 68,
+  "significance_chronodebias_vs_recency_on_historical": {
+    "temporal_retrieval_acc": {
+      "n_paired": 32,
+      "target_mean": 0.8125,
+      "baseline_mean": 0.7188,
+      "delta": 0.0938,
+      "paired_t": {
+        "n": 32,
+        "df": 31,
+        "mean_target": 0.8125,
+        "mean_baseline": 0.7188,
+        "mean_diff": 0.0938,
+        "t_stat": 1.7908,
+        "p_value": 0.0830988,
+        "cohens_d": 0.3166,
+        "sig_marker": "",
+        "backend": "pure_numpy"
+      },
+      "wilcoxon": {
+        "n_total": 32,
+        "n_nonzero": 3,
+        "w_stat": 0.0,
+        "z_stat": 1.4434,
+        "p_value": 0.148915,
+        "sig_marker": "",
+        "backend": "pure_numpy_normal"
+      },
+      "sig_t": "",
+      "sig_wilcoxon": "",
+      "sig_both": ""
+    },
+    "hit_at_1": {
+      "n_paired": 32,
+      "target_mean": 0.5625,
+      "baseline_mean": 0.5312,
+      "delta": 0.0312,
+      "paired_t": {
+        "n": 32,
+        "df": 31,
+        "mean_target": 0.5625,
+        "mean_baseline": 0.5312,
+        "mean_diff": 0.0312,
+        "t_stat": 0.3728,
+        "p_value": 0.711801,
+        "cohens_d": 0.0659,
+        "sig_marker": "",
+        "backend": "pure_numpy"
+      },
+      "wilcoxon": {
+        "n_total": 32,
+        "n_nonzero": 7,
+        "w_stat": 12.0,
+        "z_stat": 0.2835,
+        "p_value": 0.776814,
+        "sig_marker": "",
+        "backend": "pure_numpy_normal"
+      },
+      "sig_t": "",
+      "sig_wilcoxon": "",
+      "sig_both": ""
+    }
+  }
+}

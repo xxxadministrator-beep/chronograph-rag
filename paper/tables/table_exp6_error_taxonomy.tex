@@ -1,0 +1,23 @@
+% Populated from verified 480-query BGE-M3 + ONNX run: data/eval/paper_results/exp6_error_taxonomy.json
+\begin{table}[t]
+\centering
+\caption{Automated failure taxonomy error counts across systems on \bench{} ($N=480$, \texttt{BGE-M3} + ONNX \texttt{bge-reranker-base}; Exp~6). Exported directly by \texttt{scripts/run\_paper\_experiments.py --exp 6}.}
+\label{tab:exp6_error_taxonomy}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Failure Category} & \textbf{NaiveDenseRAG} & \textbf{RecencyWeightedRAG} & \textbf{GraphRAGLite} & \textbf{\sys{}} \\
+\midrule
+Multi-Hop Broken Link & 42 & 19 & 42 & \textbf{16} \\
+Hub Pollution & \textbf{8} & 13 & \textbf{8} & 9 \\
+Implicit Conflict Miss & 60 & 60 & 60 & \textbf{1} \\
+Temporal Intent Misclassification & \textbf{0} & 84 & \textbf{0} & \textbf{0} \\
+OCR/VLM Noise & 19 & \textbf{12} & 19 & 18 \\
+Abstention Boundary Error & 45 & 45 & 45 & \textbf{22} \\
+Distractor Confusion & \textbf{29} & 32 & \textbf{29} & 49 \\
+\midrule
+\textbf{Total Failed Queries} & 195 & 254 & 195 & \textbf{111} \\
+\bottomrule
+\end{tabular}
+\end{table}

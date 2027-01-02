@@ -1,0 +1,33 @@
+% Populated from verified BGE-M3 + ONNX runs:
+%   Panel A: data/eval/paper_results/exp1_main_comparison.json & exp4_temporal_robustness.json (N=480 PKM-EvoBench)
+%   Panel B: data/eval/paper_results/public_timeqa/exp4_temporal_robustness.json (N=80 TimeQA)
+\begin{table*}[t]
+\centering
+\caption{Temporal robustness (\%) across Explicit Deprecated ($n=60$), Zero-Metadata Implicit Conflict ($n=60$), Historical Snapshot ($n=45$), and Diachronic Evolution ($n=30$) subsets of \bench{} (Panel~A) and real Wikipedia TimeQA ($N=80$, Panel~B) using \texttt{BGE-M3} + ONNX (Exp~4). Zero-metadata implicit detection enforces \texttt{allow\_oracle\_topic\_lookup=False}.}
+\label{tab:exp4_temporal}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{System} & \textbf{Explicit Latest} & \textbf{Implicit Latest} & \textbf{Implicit Conflict F1 (P/R)} & \textbf{Historical Acc} & \textbf{Diachronic Acc} & \textbf{Macro Temp.\ Avg} \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel A: \bench{} ($N=195$ Temporal Queries across 4 Regimes)}} \\
+Naive Dense RAG & 70.0 & 3.3 & 0.000 (0.00/0.00) & 95.6 & \textbf{100.0} & 67.2 \\
+BM25 + Cross-Encoder & 95.0 & 35.0 & 0.000 (0.00/0.00) & 80.0 & 66.7 & 69.2 \\
+Standard CRAG & 95.0 & 35.0 & 0.000 (0.00/0.00) & 80.0 & 70.0 & 70.0 \\
+Recency-Weighted RAG & 86.7 & 98.3 & 0.000 (0.00/0.00) & 0.0 & 0.0 & 46.2 \\
+GraphRAG-Lite & 70.0 & 3.3 & 0.000 (0.00/0.00) & 95.6 & \textbf{100.0} & 67.2 \\
+\sys{} w/o Intent Gate ($\alpha\equiv 1.0$) & \textbf{100.0} & \textbf{100.0} & \textbf{0.420} (0.27/0.98) & 0.0 & 13.3 & 53.3 \\
+\sys{} w/o Implicit Detector & \textbf{100.0} & \textbf{100.0} & 0.000 (0.00/0.00) & \textbf{100.0} & 50.0 & \textbf{87.5} \\
+\textbf{\sys{} (Ours)} & \textbf{100.0} & \textbf{100.0} & 0.418 (0.27/0.98) & \textbf{100.0} & 50.0 & \textbf{87.5} \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel B: Public Wikipedia TimeQA ($N=80$ Stratified Validation Queries; 3 Applicable Regimes)}} \\
+Naive Dense / GraphRAG-Lite & --- & 80.0 & 0.000 & 71.9 & \textbf{81.2} & 77.7 \\
+Standard CRAG & --- & 75.0 & 0.000 & 75.0 & \textbf{81.2} & 77.1 \\
+Recency-Weighted RAG & --- & 80.0 & 0.000 & 71.9 & \textbf{81.2} & 77.7 \\
+\sys{} w/o Intent Gate ($\alpha\equiv 1.0$) & --- & 75.0 & \textbf{0.182} & 31.2 & 62.5 & 56.2 \\
+\textbf{\sys{} (Ours)} & --- & \textbf{90.0} & \textbf{0.182} & \textbf{81.2} & \textbf{81.2} & \textbf{84.2} \\
+\bottomrule
+\end{tabular}
+\end{table*}
